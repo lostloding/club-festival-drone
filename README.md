@@ -62,6 +62,18 @@ node --env-file=.env.local scripts/create-admin.mjs
 
 드론 모델을 만드는 방법은 [드론 학습 설명서](docs/드론-학습-설명서.md)에 있습니다.
 
+## 배포
+
+공개 주소: https://club-festival-drone.vercel.app
+
+Vercel 프로젝트의 Production 환경 변수에 `FIREBASE_SERVICE_ACCOUNT`와 `FIREBASE_API_KEY`를 넣고 올립니다. 관리자 이름과 비밀번호는 넣지 않습니다.
+
+```
+npx vercel deploy --prod
+```
+
+`package.json`의 `overrides`에 있는 `jose` 버전은 지우지 마세요. Vercel에서 `firebase-admin`이 열리지 않습니다.
+
 ## 라이선스
 
 [AGPL-3.0](LICENSE). 드론 인식 모델은 [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)로 학습했습니다.
