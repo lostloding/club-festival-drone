@@ -42,5 +42,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 동시에 들어온 점수는 묶어서 한 번에 저장한다(하나씩 하면 10초 넘게 밀린다).
 - Firebase 연결 완료(2026-12-24): 로그인, 관리자 계정, 저장을 실제로 확인했다. 저장 공간은 서울이고 서버로만 읽고 쓰므로 보안 규칙은 사용자 확인을 받고 모두 막았다(firestore.rules). 브라우저에서 직접 읽는 코드를 만들지 않는다. Vercel 서버 위치도 서울(icn1)로 맞춘다.
 - Ultralytics YOLO가 AGPL-3.0이라 코드를 공개하기로 했다. 사이트 첫 화면에 코드 주소를 걸어 둔다. 저장소에 사람 사진, 키, 프로젝트 이름을 넣지 않는다.
-- 공개 주소는 https://club-festival-drone.vercel.app (2026-12-24, 로그인·점수 저장·카메라 판정을 이 주소에서 확인). GitHub에 올려도 자동으로 바뀌지 않으니 고친 뒤 Vercel에도 다시 올린다. Vercel에는 사용자가 카드로 넣은 VERCEL_TOKEN으로 직접 올린다. Firebase 값 두 개는 Vercel 환경 변수에 넣고, ADMIN_NAME과 ADMIN_PASSWORD는 배포본에 필요 없어 넣지 않는다.
+- 공개 주소는 https://club-festival-drone.vercel.app (2026-12-24, 1단계와 2단계 전체 흐름, 화면을 모두 닫은 3분 노쇼를 이 주소에서 확인). GitHub에 올려도 자동으로 바뀌지 않으니 고친 뒤 Vercel에도 다시 올린다. Vercel에는 사용자가 카드로 넣은 VERCEL_TOKEN으로 직접 올린다. Firebase 값 두 개는 Vercel 환경 변수에 넣고, ADMIN_NAME과 ADMIN_PASSWORD는 배포본에 필요 없어 넣지 않는다.
 - package.json의 jose 버전 고정은 지우지 않는다. 없으면 Vercel에서 로그인과 점수 저장이 전부 오류가 난다.

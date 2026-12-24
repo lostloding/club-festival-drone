@@ -67,7 +67,7 @@ export function JoinForm({ open, onView }: Props) {
     return (
       <div className="rounded-3xl bg-white p-6 text-ink">
         <h2 className="text-2xl font-extrabold">아직 접수 전이에요</h2>
-        <p className="mt-2">접수가 열리면 이 화면이 바로 바뀌어요.</p>
+        <p className="mt-2">접수가 열리면 이 화면이 저절로 바뀌어요.</p>
         <button type="button" onClick={() => change('recover')} className="mt-4 font-semibold text-pad underline underline-offset-4">이미 줄을 섰어요</button>
       </div>
     );
