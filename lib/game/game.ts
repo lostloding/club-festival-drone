@@ -1,9 +1,13 @@
 import { zonePoints, type LandingPoints } from '../board/types';
 
-export type Result = { number: number; landing: LandingPoints; obstacle: number };
+export type GamePlayer = { id: string; number: string; name: string };
+
+// 줄 없이 심판끼리 연습한 게임은 player가 없다.
+export type Result = { number: number; landing: LandingPoints; obstacle: number; player: GamePlayer | null };
 
 export type Game = {
   number: number;
+  player: GamePlayer | null;
   landing: LandingPoints | null;
   obstacle: number;
   // 여러 심판이 함께 누르므로, 방금 무엇이 바뀌었는지 서로 볼 수 있게 남긴다.
@@ -20,7 +24,7 @@ export type GameAction =
 const RECENT = 5;
 const LIMIT = 99;
 
-export const newGame: Game = { number: 1, landing: null, obstacle: 0, change: null, recent: [], revision: 0 };
+export const newGame: Game = { number: 1, player: null, landing: null, obstacle: 0, change: null, recent: [], revision: 0 };
 
 export const total = ({ landing, obstacle }: { landing: number | null; obstacle: number }) => (landing ?? 0) + obstacle;
 
@@ -54,6 +58,11 @@ export function play(game: Game, action: GameAction, at: number): { game: Game; 
     return { game: { ...game, landing: action.points, revision, change: { text, at } }, result: null };
   }
   if (game.landing === null) return null;
-  const result = { number: game.number, landing: game.landing, obstacle: game.obstacle };
+  const result = { number: game.number, landing: game.landing, obstacle: game.obstacle, player: game.player };
   return { game: { ...newGame, number: game.number + 1, recent: [result, ...game.recent].slice(0, RECENT), revision }, result };
 }
+
+// 시작 전에 눌러 본 점수가 참가자 점수에 섞이지 않게 비우고 시작한다.
+export const seat = (game: Game, player: GamePlayer | null): Game => ({
+  ...game, player, landing: null, obstacle: 0, change: null, revision: game.revision + 1,
+});

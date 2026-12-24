@@ -12,7 +12,7 @@ export default async function LoginPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
       <div className="hidden items-center justify-center overflow-hidden bg-pad lg:flex">
-        <LandingPad className="w-[130%] max-w-none shrink-0" />
+        <LandingPad ahead={4} className="w-[130%] max-w-none shrink-0" />
       </div>
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">

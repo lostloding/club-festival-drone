@@ -1,19 +1,33 @@
-export function LandingPad({ className }: { className?: string }) {
+const corner = Math.PI / 8;
+const octagon = (radius: number) =>
+  Array.from({ length: 8 }, (_, index) => {
+    const angle = corner + (index * Math.PI) / 4;
+    return `${(200 + radius * Math.cos(angle)).toFixed(1)},${(200 + radius * Math.sin(angle)).toFixed(1)}`;
+  }).join(' ');
+
+const rings = [190, 142, 94, 46];
+const distance = (ahead: number) => (ahead <= 0 ? 0 : ahead === 1 ? 66 : ahead <= 3 ? 112 : ahead <= 6 ? 158 : 196);
+
+// 축제에서 쓰는 팔각형 착지판. 앞사람이 줄수록 드론이 가운데로 들어온다.
+export function LandingPad({ ahead, className }: { ahead: number; className?: string }) {
+  const away = distance(ahead);
   return (
-    <svg viewBox="0 0 400 400" className={className} aria-hidden="true">
-      <circle cx="200" cy="200" r="196" fill="#143c98" />
-      <circle cx="200" cy="200" r="168" fill="none" stroke="#fff" strokeWidth="10" />
-      <circle cx="200" cy="200" r="112" fill="none" stroke="#ffc931" strokeWidth="14" strokeDasharray="70.4 17.6" />
-      <circle cx="200" cy="200" r="46" fill="#ffc931" />
-      <g stroke="#fff" strokeWidth="10" strokeLinecap="round">
-        <path d="M200 32v40M200 328v40M32 200h40M328 200h40" />
-      </g>
-      <g stroke="#13233d" strokeWidth="9" strokeLinecap="round" fill="none">
-        <path d="M182 182l36 36M218 182l-36 36" />
-        <circle cx="176" cy="176" r="11" />
-        <circle cx="224" cy="176" r="11" />
-        <circle cx="176" cy="224" r="11" />
-        <circle cx="224" cy="224" r="11" />
+    <svg viewBox="-20 -20 440 440" className={className} aria-hidden="true">
+      {rings.map((radius, index) => (
+        <polygon key={radius} points={octagon(radius)} fill={index % 2 ? '#1b4fc4' : '#143c98'} stroke="#fff" strokeWidth="9" />
+      ))}
+      <polygon points={octagon(40)} fill="#ffc931" />
+      <g
+        className="transition-transform duration-1000 ease-out motion-reduce:transition-none"
+        style={{ transform: `translate(${200 + away * 0.8}px, ${200 - away * 0.6}px)` }}
+      >
+        <circle r="37" fill={away ? '#ffc931' : 'none'} />
+        <g stroke="#13233d" strokeWidth="8" strokeLinecap="round" fill="none">
+          <path d="M-15 -15l30 30M15 -15l-30 30" />
+          {[[-20, -20], [20, -20], [-20, 20], [20, 20]].map(([x, y]) => (
+            <circle key={`${x}${y}`} cx={x} cy={y} r="9" fill="#fff" />
+          ))}
+        </g>
       </g>
     </svg>
   );

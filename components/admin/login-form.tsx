@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { useReady } from '@/components/live/use-ready';
 
 const field = 'mt-1 block w-full rounded-lg border border-[#7488a5] bg-white px-4 py-3 text-base';
 
@@ -9,6 +10,7 @@ export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,7 +49,7 @@ export function LoginForm() {
       <p role="alert" className="min-h-7 text-stop">
         {error}
       </p>
-      <button disabled={busy} className="w-full rounded-lg bg-pad px-5 py-3 text-lg font-bold text-white hover:bg-pad-deep disabled:opacity-60">
+      <button disabled={busy || !ready} className="w-full rounded-lg bg-pad px-5 py-3 text-lg font-bold text-white hover:bg-pad-deep disabled:opacity-60">
         {busy ? '로그인하는 중' : '로그인'}
       </button>
     </form>

@@ -1,9 +1,11 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { CameraStage } from '@/components/camera/camera-stage';
 import { useCamera } from '@/components/camera/camera-provider';
 import type { LandingPoints } from '@/lib/board/types';
+import { LinkNotice } from '@/components/live/link-notice';
 import { total, type Game } from '@/lib/game/game';
 import { LandingPicker } from './landing-picker';
 import { useGame } from './use-game';
@@ -34,7 +36,7 @@ function CameraVerdict({ chosen, onPick }: { chosen: LandingPoints | null; onPic
   );
 }
 
-export function ScoreDesk({ initial }: { initial: Game }) {
+export function ScoreDesk({ initial, children }: { initial: Game; children: ReactNode }) {
   const { game, act, link, message, sending } = useGame(initial);
   const { status, clearLanding } = useCamera();
   const pick = (points: LandingPoints) => void act({ type: 'landing', points: game.landing === points ? null : points });
@@ -58,17 +60,7 @@ export function ScoreDesk({ initial }: { initial: Game }) {
           </p>
         </div>
 
-        {link === 'off' && (
-          <p role="alert" className="rounded-xl bg-stop px-4 py-3 text-white">
-            연결이 끊겨서 다른 심판의 점수가 보이지 않아요. 다시 연결하고 있어요.
-          </p>
-        )}
-        {link === 'loggedOut' && (
-          <p role="alert" className="rounded-xl bg-stop px-4 py-3 text-white">
-            로그인이 끝났어요. <a href="/admin/login" className="font-bold underline">다시 로그인하기</a>
-          </p>
-        )}
-        {message && <p role="alert" className="rounded-xl bg-stop px-4 py-3 text-white">{message}</p>}
+        <LinkNotice link={link} message={message} off="연결이 끊겨서 다른 심판의 점수가 보이지 않아요." />
 
         <section aria-labelledby="obstacle">
           <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -120,7 +112,7 @@ export function ScoreDesk({ initial }: { initial: Game }) {
             <ol className="divide-y divide-line">
               {game.recent.map((result) => (
                 <li key={result.number} className="flex items-baseline gap-4 py-2">
-                  <span>{result.number}번째 게임</span>
+                  <span>{result.number}번째 {result.player ? result.player.name : '연습'}</span>
                   <span className="text-muted">착지 {result.landing}, 장애물 {signed(result.obstacle)}</span>
                   <strong className="ml-auto text-lg tabular-nums">{plain(total(result))}점</strong>
                 </li>
@@ -128,6 +120,7 @@ export function ScoreDesk({ initial }: { initial: Game }) {
             </ol>
           </section>
         )}
+        {children}
       </div>
     </div>
   );

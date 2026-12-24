@@ -1,0 +1,32 @@
+import 'server-only';
+import { seat } from '../game/game';
+import type { Draft } from '../live/store';
+import { callNow, move, remove, skip, start, type QueueAction } from './queue';
+
+export function startTurn(draft: Draft, id: string): boolean {
+  const step = start(draft.queue, id, draft.at);
+  if (!step) return false;
+  const { number, name } = step.queue.turn!;
+  draft.take(step);
+  draft.game = seat(draft.game, { id, number, name });
+  return true;
+}
+
+export function manage(draft: Draft, action: QueueAction): boolean {
+  if (action.type === 'open') {
+    if (draft.queue.open !== action.open) draft.queue = { ...draft.queue, open: action.open };
+    return true;
+  }
+  const { queue, at } = draft;
+  const { id } = action;
+  if (action.type === 'start') return startTurn(draft, id);
+  const step =
+    action.type === 'move' ? move(queue, id, action.by)
+    : action.type === 'call' ? callNow(queue, id, at)
+    : action.type === 'skip' ? skip(queue, id)
+    : remove(queue, id);
+  if (!step) return false;
+  if (action.type === 'remove' && queue.turn?.id === id && queue.turn.status === 'playing') draft.game = seat(draft.game, null);
+  draft.take(step);
+  return true;
+}

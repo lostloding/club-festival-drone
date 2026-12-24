@@ -1,9 +1,12 @@
-import { ComingSoon } from '@/components/admin/coming-soon';
+import type { Metadata } from 'next';
+import { QueueDesk } from '@/components/queue/queue-desk';
+import { requireAdmin } from '@/lib/auth';
+import { readState } from '@/lib/live/store';
 
-export default function Page() {
-  return (
-    <ComingSoon title="대기열" stage={2}>
-      참가자를 호출하고, 건너뛰거나 순서를 바꾸는 화면이에요.
-    </ComingSoon>
-  );
+export const metadata: Metadata = { title: '대기열' };
+
+export default async function QueuePage() {
+  await requireAdmin();
+  const { queue } = await readState();
+  return <QueueDesk initial={{ ...queue, now: Date.now() }} />;
 }
