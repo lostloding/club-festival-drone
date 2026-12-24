@@ -9,6 +9,7 @@ const description = '동아리 축제 드론 착지 게임. 줄을 서고, 차�
 export const metadata: Metadata = {
   title: { default: title, template: `%s | ${title}` },
   description,
+  appleWebApp: { capable: true, title: '드론 착지', statusBarStyle: 'black-translucent' },
   openGraph: { title, description, locale: 'ko_KR', type: 'website' },
 };
 

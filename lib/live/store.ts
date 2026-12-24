@@ -1,7 +1,9 @@
 import 'server-only';
 import { newGame, type Game, type Result } from '../game/game';
+import { noticesFor, type Notice } from '../queue/notices';
 import type { Attempts, Player } from '../queue/player';
 import { defaultRules, newQueue, settle, type Queue, type Step } from '../queue/queue';
+import { followUp, followUpNow } from './alarm';
 import { database, places } from './data';
 
 export type State = { game: Game; queue: Queue };
@@ -43,9 +45,10 @@ export class Draft {
 }
 
 type Operation<T> = (draft: Draft) => T;
-// calledUntil: 이 변경으로 누군가 새로 불렸으면 그 사람의 제한 시각
-type Outcome<T> = { value: T; state: State; calledUntil: number | null };
-type Pending = { run: Operation<unknown>; done: (outcome: Outcome<never>) => void; fail: (error: unknown) => void };
+// 저장한 뒤 이어서 할 일. calledUntil은 이 변경으로 누군가 새로 불렸을 때 그 사람의 제한 시각
+export type News = { notices: Notice[]; calledUntil: number | null };
+type Outcome<T> = { value: T; state: State };
+type Pending = { run: Operation<unknown>; done: (outcome: Outcome<never>, news: News | null) => void; fail: (error: unknown) => void };
 type Watcher = { onState: (state: State) => void; onError: () => void };
 
 type Shared = {
@@ -73,34 +76,38 @@ const asQueue = (data: unknown): Queue => {
 
 function apply(state: State, operations: Operation<unknown>[]) {
   const draft = new Draft(state, Date.now());
-  const outcomes = operations.map((run) => {
-    const before = draft.queue.turn?.deadline;
-    draft.settle();
+  draft.settle();
+  const values = operations.map((run) => {
     const value = run(draft);
     draft.settle();
-    const { turn } = draft.queue;
-    return { value, calledUntil: turn?.status === 'called' && turn.deadline !== before ? turn.deadline : null };
+    return value;
   });
-  return { draft, next: draft.finish(), outcomes };
+  const next = draft.finish();
+  const { turn } = next.queue;
+  const news: News = {
+    notices: noticesFor(state.queue, next.queue, draft.players),
+    calledUntil: turn?.status === 'called' && turn.calledAt !== state.queue.turn?.calledAt ? turn.deadline : null,
+  };
+  return { draft, next, values, news };
 }
 
 async function save(operations: Operation<unknown>[]) {
   const db = database();
   if (!db) {
     const { memory } = shared;
-    const { draft, next, outcomes } = apply(memory.state, operations);
+    const { draft, next, values, news } = apply(memory.state, operations);
     memory.state = next;
     draft.players.forEach((data, id) => {
       if (data) memory.players.set(id, { ...memory.players.get(id), ...data } as Player);
       else memory.players.delete(id);
     });
     if (draft.game !== draft.state.game || next.queue !== draft.state.queue) publish(next);
-    return { next, outcomes };
+    return { next, values, news };
   }
   const { game, queue, results, players } = places(db);
   return db.runTransaction(async (transaction) => {
     const [savedGame, savedQueue] = await transaction.getAll(game, queue);
-    const { draft, next, outcomes } = apply({ game: asGame(savedGame.data()), queue: asQueue(savedQueue.data()) }, operations);
+    const { draft, next, values, news } = apply({ game: asGame(savedGame.data()), queue: asQueue(savedQueue.data()) }, operations);
     if (next.game !== draft.state.game) transaction.set(game, next.game);
     if (next.queue !== draft.state.queue) transaction.set(queue, next.queue);
     draft.results.forEach((result) => transaction.create(results.doc(), result));
@@ -108,7 +115,7 @@ async function save(operations: Operation<unknown>[]) {
       if (data) transaction.set(players.doc(id), data, { merge: true });
       else transaction.delete(players.doc(id));
     });
-    return { next, outcomes };
+    return { next, values, news };
   });
 }
 
@@ -120,8 +127,9 @@ async function savePending() {
     const batch = shared.pending;
     shared.pending = [];
     try {
-      const { next, outcomes } = await save(batch.map(({ run }) => run));
-      batch.forEach(({ done }, index) => done({ ...outcomes[index], state: next } as Outcome<never>));
+      const { next, values, news } = await save(batch.map(({ run }) => run));
+      // 함께 저장한 변경의 뒷일은 한 요청만 맡는다.
+      batch.forEach(({ done }, index) => done({ value: values[index], state: next } as Outcome<never>, index ? null : news));
     } catch (error) {
       batch.forEach(({ fail }) => fail(error));
     }
@@ -129,14 +137,18 @@ async function savePending() {
   shared.saving = false;
 }
 
-export function change<T>(run: Operation<T>): Promise<Outcome<T>> {
-  return new Promise((done, fail) => {
-    shared.pending.push({ run, done, fail });
+// 알람과 타이머에서 부를 때는 background를 켠다. 그때는 뒷일까지 끝나야 돌아온다.
+export async function change<T>(run: Operation<T>, background = false): Promise<Outcome<T>> {
+  const { outcome, news } = await new Promise<{ outcome: Outcome<T>; news: News | null }>((resolve, fail) => {
+    shared.pending.push({ run, done: (outcome, news) => resolve({ outcome, news }), fail });
     void savePending();
   });
+  if (news && background) await followUpNow(news);
+  else if (news) followUp(news);
+  return outcome;
 }
 
-export const catchUp = () => change(() => null);
+export const catchUp = (background = false) => change(() => null, background);
 
 export async function readState(): Promise<State> {
   const db = database();
@@ -154,8 +166,8 @@ function publish(state: State) {
   shared.watchers.forEach(({ onState }) => onState(state));
   clearTimeout(shared.timer);
   const { turn } = state.queue;
-  if (turn?.status !== 'called' || !shared.watchers.size) return;
-  const late = () => void catchUp().catch((error) => console.error('no-show failed', error));
+  if (!turn || turn.status === 'scoring' || !shared.watchers.size) return;
+  const late = () => void catchUp(true).catch((error) => console.error('catch-up failed', error));
   shared.timer = setTimeout(late, Math.max(0, turn.deadline - Date.now()) + 200);
 }
 

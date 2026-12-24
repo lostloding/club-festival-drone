@@ -1,33 +1,34 @@
 import type { LandingPoints } from '../board/types';
 
-export type Entry = { id: string; number: string; name: string; noShows: number };
+export type Entry = { id: string; number: string; name: string; noShows: number; push?: boolean };
 
 // 호출된 사람부터 게임 중인 사람까지는 이 한 자리에만 들어가므로 동시에 두 명이 될 수 없다.
-export type Turn = Entry & { status: 'called' | 'playing'; calledAt: number; deadline: number; startedAt: number | null };
+// deadline은 부르는 중이면 노쇼가 되는 시각, 시작한 뒤에는 게임이 끝나는 시각. goAt은 카운트다운이 끝나는 시각.
+export type Turn = Entry & { status: 'called' | 'playing' | 'scoring'; calledAt: number; deadline: number; goAt: number | null };
 
-export type Rules = { noShowMs: number; noShowLimit: number; maxWaiting: number };
+export type Rules = { noShowMs: number; noShowLimit: number; maxWaiting: number; countdownMs: number; gameMs: number; nearAhead: number };
 
 export type Queue = { open: boolean; turn: Turn | null; waiting: Entry[]; rules: Rules; revision: number };
 
-export type PlayerStatus = 'waiting' | 'called' | 'playing' | 'done' | 'noShow' | 'cancelled';
+export type PlayerStatus = 'waiting' | 'called' | 'playing' | 'scoring' | 'done' | 'noShow' | 'cancelled';
 export type Score = { landing: LandingPoints; obstacle: number };
 export type Change = { id: string; status: PlayerStatus; noShows: number };
 export type Step = { queue: Queue; changes: Change[] };
 
-export const defaultRules: Rules = { noShowMs: 180_000, noShowLimit: 2, maxWaiting: 100 };
+export const defaultRules: Rules = { noShowMs: 180_000, noShowLimit: 2, maxWaiting: 100, countdownMs: 3000, gameMs: 60_000, nearAhead: 2 };
 
 export const newQueue: Queue = { open: false, turn: null, waiting: [], rules: defaultRules, revision: 0 };
 
-const entry = ({ id, number, name, noShows }: Entry): Entry => ({ id, number, name, noShows });
+const entry = ({ id, number, name, noShows, push = false }: Entry): Entry => ({ id, number, name, noShows, push });
 const change = ({ id, noShows }: Entry, status: PlayerStatus): Change => ({ id, status, noShows });
 
 function call(queue: Queue, next: Entry, at: number): Step {
-  const turn: Turn = { ...entry(next), status: 'called', calledAt: at, deadline: at + queue.rules.noShowMs, startedAt: null };
+  const turn: Turn = { ...entry(next), status: 'called', calledAt: at, deadline: at + queue.rules.noShowMs, goAt: null };
   const waiting = queue.waiting.filter(({ id }) => id !== next.id);
   return { queue: { ...queue, turn, waiting }, changes: [change(next, 'called')] };
 }
 
-// 지금 시각까지 일어났어야 할 노쇼와 호출을 차례대로 적용한다. 한참 뒤에 불러도 제때 처리한 것과 결과가 같다.
+// 지금 시각까지 일어났어야 할 노쇼와 호출, 게임 끝을 차례대로 적용한다. 한참 뒤에 불러도 제때 처리한 것과 결과가 같다.
 export function settle(queue: Queue, now: number): Step {
   const changes: Change[] = [];
   let at = now;
@@ -39,6 +40,9 @@ export function settle(queue: Queue, now: number): Step {
       const out = late.noShows >= rules.noShowLimit;
       changes.push(change(late, out ? 'noShow' : 'waiting'));
       queue = { ...queue, turn: null, waiting: out ? waiting : [...waiting, late] };
+    } else if (turn?.status === 'playing' && turn.deadline <= now) {
+      changes.push(change(turn, 'scoring'));
+      queue = { ...queue, turn: { ...turn, status: 'scoring' } };
     } else if (!turn && waiting.length) {
       const step = call(queue, waiting[0], at);
       changes.push(...step.changes);
@@ -65,7 +69,31 @@ export function join(queue: Queue, person: Omit<Entry, 'noShows'>): Step | JoinP
 export function start(queue: Queue, id: string, at: number): Step | null {
   const { turn } = queue;
   if (turn?.id !== id || turn.status !== 'called') return null;
-  return { queue: { ...queue, turn: { ...turn, status: 'playing', startedAt: at } }, changes: [change(turn, 'playing')] };
+  const goAt = at + queue.rules.countdownMs;
+  return { queue: { ...queue, turn: { ...turn, status: 'playing', goAt, deadline: goAt + queue.rules.gameMs } }, changes: [change(turn, 'playing')] };
+}
+
+export function end(queue: Queue, id: string, at: number): Step | null {
+  const { turn } = queue;
+  if (turn?.id !== id || turn.status !== 'playing') return null;
+  return { queue: { ...queue, turn: { ...turn, status: 'scoring', deadline: at } }, changes: [change(turn, 'scoring')] };
+}
+
+// 드론이 멈춘 것을 알아보는 데 1초 남짓 걸리므로, 끝나기 직전에 내린 착지는 조금 늦게 와도 받는다.
+const LANDING_GRACE_MS = 3000;
+
+// 카메라가 점수를 넣어도 되는 때. 줄 선 사람 없이 연습할 때는 시간 제한이 없다.
+export function cameraMayScore({ turn }: Queue, at: number): boolean {
+  if (!turn) return true;
+  if (turn.status === 'called' || at < turn.goAt!) return false;
+  return at <= turn.deadline + LANDING_GRACE_MS;
+}
+
+export function setPush(queue: Queue, id: string, push: boolean): Queue {
+  const update = <T extends Entry>(entry: T): T => (entry.id === id && Boolean(entry.push) !== push ? { ...entry, push } : entry);
+  const turn = queue.turn && update(queue.turn);
+  const waiting = queue.waiting.map(update);
+  return turn === queue.turn && waiting.every((entry, index) => entry === queue.waiting[index]) ? queue : { ...queue, turn, waiting };
 }
 
 export function remove(queue: Queue, id: string): Step | null {
@@ -91,13 +119,13 @@ export function move(queue: Queue, id: string, by: 1 | -1): Step | null {
   return { queue: { ...queue, waiting }, changes: [] };
 }
 
-// 게임 중이면 바로 다음 차례로 올리고, 아직 시작 전이면 지금 불린 사람을 한 칸 뒤로 물리고 바로 부른다.
+// 게임을 시작했으면 바로 다음 차례로 올리고, 아직 시작 전이면 지금 불린 사람을 한 칸 뒤로 물리고 바로 부른다.
 export function callNow(queue: Queue, id: string, at: number): Step | null {
   const next = queue.waiting.find((waiting) => waiting.id === id);
   if (!next) return null;
   const { turn } = queue;
   const others = queue.waiting.filter((waiting) => waiting !== next);
-  if (turn?.status === 'playing') return { queue: { ...queue, waiting: [next, ...others] }, changes: [] };
+  if (turn && turn.status !== 'called') return { queue: { ...queue, waiting: [next, ...others] }, changes: [] };
   const step = call({ ...queue, waiting: turn ? [entry(turn), ...others] : others }, next, at);
   return turn ? { ...step, changes: [change(turn, 'waiting'), ...step.changes] } : step;
 }
@@ -105,7 +133,7 @@ export function callNow(queue: Queue, id: string, at: number): Step | null {
 export type QueueAction =
   | { type: 'open'; open: boolean }
   | { type: 'move'; id: string; by: 1 | -1 }
-  | { type: 'call' | 'skip' | 'start' | 'remove'; id: string };
+  | { type: 'call' | 'skip' | 'start' | 'end' | 'remove' | 'notify'; id: string };
 
 export function readQueueAction(body: unknown): QueueAction | null {
   const action = body as Partial<Record<'type' | 'open' | 'id' | 'by', unknown>> | null;
@@ -113,6 +141,6 @@ export function readQueueAction(body: unknown): QueueAction | null {
   if (typeof action?.id !== 'string') return null;
   const { type, id, by } = action;
   if (type === 'move' && (by === 1 || by === -1)) return { type, id: id as string, by };
-  if (type === 'call' || type === 'skip' || type === 'start' || type === 'remove') return { type, id: id as string };
+  if (type === 'call' || type === 'skip' || type === 'start' || type === 'end' || type === 'remove' || type === 'notify') return { type, id: id as string };
   return null;
 }

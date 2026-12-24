@@ -2,48 +2,60 @@
 
 import { Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useGame } from '@/components/admin/admin-live';
 import { CameraStage } from '@/components/camera/camera-stage';
 import { useCamera } from '@/components/camera/camera-provider';
 import type { LandingPoints } from '@/lib/board/types';
 import { LinkNotice } from '@/components/live/link-notice';
-import { total, type Game } from '@/lib/game/game';
+import { plain, signed, total, type LandingBy } from '@/lib/game/game';
 import { LandingPicker } from './landing-picker';
-import { useGame } from './use-game';
 
-const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0');
-const plain = (value: number) => (value < 0 ? `−${-value}` : String(value));
 const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
-function CameraVerdict({ chosen, onPick }: { chosen: LandingPoints | null; onPick: (points: LandingPoints) => void }) {
-  const { modelStatus, board, landing, here } = useCamera();
-  let text = '드론이 판 위에 멈추면 몇 점 자리인지 알려 드려요.';
+type VerdictProps = { chosen: LandingPoints | null; chosenBy: LandingBy | null; onPick: (points: LandingPoints) => void; onAuto: () => void };
+
+function CameraVerdict({ chosen, chosenBy, onPick, onAuto }: VerdictProps) {
+  const { modelStatus, board, landing, here, settings, updateSettings } = useCamera();
+  const auto = settings.autoScore;
+  const byJudge = chosenBy === 'judge';
+  let text = auto ? '드론이 판 위에 멈추면 점수가 바로 들어가요.' : '드론이 판 위에 멈추면 몇 점 자리인지 알려 드려요.';
   if (modelStatus === 'loading') text = '인식을 준비하고 있어요.';
   else if (modelStatus !== 'ready') text = '인식을 쓸 수 없어요. 착지 점수를 직접 골라 주세요.';
   else if (!board) text = '착지판을 찾고 있어요. 테이프 네 줄이 다 보이게 하고 드론은 잠깐 치워 주세요.';
   else if (landing) text = `${landing.points}점 자리에 내렸어요.`;
   else if (here) text = `드론이 ${here}점 자리 위에 있어요.`;
-  const canPick = landing && landing.points !== chosen;
+  const canPick = landing && landing.points !== chosen && (!auto || byJudge);
 
   return (
-    <div role="status" className="flex min-h-16 items-center justify-between gap-4 rounded-xl bg-white px-5 py-2.5">
-      <p className={landing ? 'text-xl font-extrabold' : ''}>{text}</p>
-      {canPick && (
-        <button onClick={() => onPick(landing.points)} className="shrink-0 rounded-lg bg-mark px-5 py-2.5 font-bold hover:bg-ink hover:text-white">
-          {landing.points}점 넣기
-        </button>
-      )}
+    <div className="rounded-xl bg-white px-5 py-3">
+      <div role="status" className="flex min-h-12 items-center justify-between gap-4">
+        <p className={landing ? 'text-xl font-extrabold' : ''}>{text}</p>
+        {canPick && (
+          <button onClick={() => onPick(landing.points)} className="shrink-0 rounded-lg bg-mark px-5 py-2.5 font-bold hover:bg-ink hover:text-white">
+            {landing.points}점 넣기
+          </button>
+        )}
+      </div>
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 border-t border-line pt-2">
+        <label className="flex cursor-pointer items-center gap-3 font-semibold">
+          <input type="checkbox" className="size-5" checked={auto} onChange={(event) => updateSettings({ autoScore: event.target.checked })} />
+          착지 점수 자동으로 넣기
+        </label>
+        {auto && byJudge && (
+          <p className="text-sm">
+            심판이 고른 점수라 카메라가 바꾸지 않아요.{' '}
+            <button onClick={onAuto} className="font-bold text-pad underline underline-offset-4">카메라에 맡기기</button>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
-export function ScoreDesk({ initial, children }: { initial: Game; children: ReactNode }) {
-  const { game, act, link, message, sending } = useGame(initial);
-  const { status, clearLanding } = useCamera();
-  const pick = (points: LandingPoints) => void act({ type: 'landing', points: game.landing === points ? null : points });
-
-  async function finish() {
-    if (await act({ type: 'finish' })) clearLanding();
-  }
+export function ScoreDesk({ children }: { children: ReactNode }) {
+  const { game, act, link, message, sending } = useGame();
+  const { status } = useCamera();
+  const pick = (points: LandingPoints) => void act({ type: 'landing', points: game.landing === points ? null : points, by: 'judge' });
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
@@ -94,7 +106,7 @@ export function ScoreDesk({ initial, children }: { initial: Game; children: Reac
 
         <div className="sticky bottom-0 bg-sky pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button
-            onClick={() => void finish()}
+            onClick={() => void act({ type: 'finish' })}
             disabled={game.landing === null || sending}
             className="w-full rounded-lg bg-ink px-4 py-3.5 text-lg font-bold text-white hover:bg-pad-deep disabled:bg-line disabled:text-ink"
           >
@@ -104,7 +116,7 @@ export function ScoreDesk({ initial, children }: { initial: Game; children: Reac
       </div>
 
       <div className="space-y-4">
-        {status === 'live' && <CameraVerdict chosen={game.landing} onPick={pick} />}
+        {status === 'live' && <CameraVerdict chosen={game.landing} chosenBy={game.landingBy} onPick={pick} onAuto={() => void act({ type: 'auto' })} />}
         <CameraStage />
         {game.recent.length > 0 && (
           <section aria-labelledby="recent">

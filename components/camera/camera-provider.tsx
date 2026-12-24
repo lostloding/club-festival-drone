@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { bounds, covers, createLandingTracker } from '@/lib/board/landing';
+import { bounds, covers, createLandingTracker, STILL_MS } from '@/lib/board/landing';
 import type { Board, LandingPoints } from '@/lib/board/types';
 import { builtInCamera, listCameras } from '@/lib/camera/devices';
 import { toProblem, type ProblemCode } from '@/lib/camera/errors';
@@ -13,6 +13,7 @@ export type ModelStatus = 'off' | 'loading' | 'ready' | 'missing' | 'failed';
 type Stats = { fps: number; inferMs: number; drones: number; tops: number };
 
 export type Scene = { detections: Detection[]; board: Board | null; here: LandingPoints | null };
+// at은 드론이 멈춘 때(performance.now 기준)
 export type Landing = { points: LandingPoints; at: number };
 
 type CameraContextValue = {
@@ -35,7 +36,7 @@ type CameraContextValue = {
   stop: () => void;
   updateSettings: (patch: Partial<CameraSettings>) => void;
   dismissPaused: () => void;
-  clearLanding: () => void;
+  waitForFlight: () => void;
   onScene: (listener: (scene: Scene) => void) => () => void;
 };
 
@@ -139,7 +140,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       if (!current) return showScene({ detections, here: null });
       const { here: now, landed } = tracker.current.update(detections, current, performance.now());
       // 판 밖에 세워 둔 드론은 착지로 보지 않는다.
-      if (landed && landed !== wasLanded.current) setLanding({ points: landed, at: Date.now() });
+      if (landed && landed !== wasLanded.current) setLanding({ points: landed, at: performance.now() - STILL_MS });
       wasLanded.current = landed;
       showScene({ detections, here: now });
     },
@@ -398,7 +399,11 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   }, [stream]);
 
   const dismissPaused = useCallback(() => setPausedSeconds(0), []);
-  const clearLanding = useCallback(() => setLanding(null), []);
+  const waitForFlight = useCallback(() => {
+    tracker.current.waitForFlight(performance.now());
+    wasLanded.current = null;
+    setLanding(null);
+  }, []);
   const onScene = useCallback((listener: (scene: Scene) => void) => {
     listeners.current.add(listener);
     listener(scene.current);
@@ -409,10 +414,10 @@ export function CameraProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       status, problem, stream, muted, devices, activeDeviceId, settings, modelStatus, model, stats, board, here,
-      landing, wakeLock, pausedSeconds, start, stop, updateSettings, dismissPaused, clearLanding, onScene,
+      landing, wakeLock, pausedSeconds, start, stop, updateSettings, dismissPaused, waitForFlight, onScene,
     }),
     [status, problem, stream, muted, devices, activeDeviceId, settings, modelStatus, model, stats, board, here,
-      landing, wakeLock, pausedSeconds, start, stop, updateSettings, dismissPaused, clearLanding, onScene],
+      landing, wakeLock, pausedSeconds, start, stop, updateSettings, dismissPaused, waitForFlight, onScene],
   );
 
   return <CameraContext value={value}>{children}</CameraContext>;

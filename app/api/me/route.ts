@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { fail } from '@/lib/http';
-import { setAlarm } from '@/lib/live/alarm';
 import { change } from '@/lib/live/store';
 import { startTurn } from '@/lib/queue/actions';
 import { currentPlayer, currentView, forgetMe, freshView } from '@/lib/queue/session';
@@ -25,8 +24,7 @@ export async function POST() {
   try {
     const session = await currentPlayer();
     if (!session) return fail('이 폰의 등록 정보를 찾지 못했어요. 학번과 복구 번호로 이어 주세요.', 401);
-    const { value, state, calledUntil } = await change((draft) => startTurn(draft, session.id));
-    setAlarm(calledUntil);
+    const { value, state } = await change((draft) => startTurn(draft, session.id));
     const view = await freshView(state, session);
     return value ? NextResponse.json({ view }) : fail('지금은 시작할 수 없어요. 화면의 순서를 확인해 주세요.', 409, { view });
   } catch (error) {
@@ -36,8 +34,7 @@ export async function POST() {
 
 export async function DELETE() {
   try {
-    const { playing, view, calledUntil } = await forgetMe();
-    setAlarm(calledUntil);
+    const { playing, view } = await forgetMe();
     return playing ? fail('게임이 끝난 뒤에 지울 수 있어요.', 409, { view }) : NextResponse.json({ view });
   } catch (error) {
     return failed(error);

@@ -5,14 +5,16 @@ import { LandingPad } from '@/components/landing-pad';
 import { ConfirmButton } from '@/components/live/confirm-button';
 import { Countdown } from '@/components/live/countdown';
 import { useLive } from '@/components/live/use-live';
+import { plain } from '@/lib/game/game';
 import { isActive, type Me, type PlayerView } from '@/lib/queue/player';
 import { JoinForm } from './join-form';
+import { column, screen } from './layout';
+import { NotifyCard, OutsideNotice } from './notify-card';
+import { Playing } from './playing';
+import { ScoreBoard } from './score-board';
+import { useAttention, useAwake } from './use-attention';
 
 const CLOSED_CHECK_MS = 15_000;
-const screen = 'flex min-h-dvh flex-col px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]';
-const column = 'mx-auto flex w-full max-w-md flex-1 flex-col';
-const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0');
-const plain = (value: number) => (value < 0 ? `−${-value}` : String(value));
 
 function Code({ code, className }: { code: string; className: string }) {
   return (
@@ -29,16 +31,16 @@ function Code({ code, className }: { code: string; className: string }) {
 const minutes = (ms: number) => (ms % 60_000 ? `${Math.round(ms / 1000)}초` : `${ms / 60_000}분`);
 
 type Act = (method: 'POST' | 'DELETE') => Promise<void>;
-type ScreenProps = { view: PlayerView; me: Me; busy: boolean; act: Act; notice: ReactNode };
+type ScreenProps = { view: PlayerView; me: Me; busy: boolean; act: Act; notice: ReactNode; pushKey: string };
 
-function Waiting({ view, me, busy, act, notice }: ScreenProps) {
+function Waiting({ view, me, busy, act, notice, pushKey }: ScreenProps) {
   return (
     <main className={`${screen} bg-pad text-white`}>
       <div className={column}>
         <p className="text-lg">{me.name}님, 줄을 섰어요.</p>
         <h1 className="mt-1 text-6xl font-extrabold" aria-live="polite">앞에 {me.ahead}명</h1>
         <p className="mt-3 text-lg">
-          {me.ahead <= 1 ? '지금 하는 사람이 끝나면 바로 차례예요. 드론 앞으로 와 주세요.' : '창을 닫아도 순서는 그대로예요. 가끔 열어서 확인해 주세요.'}
+          {me.ahead <= 1 ? '지금 하는 사람이 끝나면 바로 차례예요. 드론 앞으로 와 주세요.' : '창을 닫아도 순서는 그대로예요.'}
         </p>
         {me.noShows > 0 && (
           <p className="mt-4 rounded-xl bg-mark px-4 py-3 font-semibold text-ink">
@@ -46,8 +48,9 @@ function Waiting({ view, me, busy, act, notice }: ScreenProps) {
           </p>
         )}
         {notice}
+        <NotifyCard pushKey={pushKey} code={me.code} nearAhead={view.nearAhead} />
         <div className="flex flex-1 items-center justify-center py-4">
-          <LandingPad ahead={me.ahead} className="w-full max-w-80" />
+          <LandingPad ahead={me.ahead} className="w-full max-w-72" />
         </div>
         <Code code={me.code} className="bg-pad-deep" />
         <div className="mt-4 text-center">
@@ -92,22 +95,6 @@ function Called({ view, me, busy, act, notice }: ScreenProps) {
   );
 }
 
-function Playing({ me, notice }: ScreenProps) {
-  return (
-    <main className={`${screen} bg-pad text-white`}>
-      <div className={column}>
-        <p className="text-lg">{me.name}님</p>
-        <h1 className="mt-1 text-6xl font-extrabold">게임 중이에요</h1>
-        <p className="mt-3 text-lg">폰을 내려놓고 드론을 조종하세요. 심판이 점수를 확정하면 여기에 나와요.</p>
-        {notice}
-        <div className="flex flex-1 items-center justify-center py-4">
-          <LandingPad ahead={0} className="w-full max-w-96" />
-        </div>
-      </div>
-    </main>
-  );
-}
-
 const endings = {
   noShow: ['줄에서 빠졌어요', '제한 시간 안에 시작하지 않아서 다음 사람에게 넘어갔어요.'],
   cancelled: ['줄에서 빠졌어요', '운영진이 줄에서 뺐어요. 이유는 부스에서 물어봐 주세요.'],
@@ -124,11 +111,7 @@ function Ended({ me, busy, act, notice }: ScreenProps) {
           <>
             <h1 className="mt-1 text-4xl font-extrabold">{plain(score)}점을 얻었어요</h1>
             <div className="mt-6 rounded-3xl bg-pad p-6 text-white">
-              <p className="text-center text-[8rem] leading-none font-extrabold tracking-tight tabular-nums" aria-hidden="true">{plain(score)}</p>
-              <dl className="mt-6 grid grid-cols-2 gap-3 text-center">
-                <div className="rounded-xl bg-pad-deep py-3"><dt>착지</dt><dd className="text-3xl font-extrabold">{me.result.landing}</dd></div>
-                <div className="rounded-xl bg-pad-deep py-3"><dt>장애물</dt><dd className="text-3xl font-extrabold">{signed(me.result.obstacle)}</dd></div>
-              </dl>
+              <ScoreBoard {...me.result} big />
             </div>
           </>
         ) : (
@@ -153,11 +136,15 @@ function Ended({ me, busy, act, notice }: ScreenProps) {
 
 const isInLine = ({ me }: PlayerView) => Boolean(me && isActive(me.status));
 
-export function PlayerApp({ initial, children }: { initial: PlayerView; children: ReactNode }) {
+type AppProps = { initial: PlayerView; pushKey: string; children: ReactNode };
+
+export function PlayerApp({ initial, pushKey, children }: AppProps) {
   const { view, link, accept } = useLive('/api/me', initial, isInLine);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const { me, open } = view;
+  useAttention(me?.status ?? null);
+  useAwake(isInLine(view));
 
   function show(next: PlayerView) {
     accept(next);
@@ -204,7 +191,10 @@ export function PlayerApp({ initial, children }: { initial: PlayerView; children
             {open && <p className="mt-4 font-semibold">{view.waiting ? `지금 ${view.waiting}명이 줄을 서 있어요.` : '지금 줄을 서면 바로 할 수 있어요.'}</p>}
             <LandingPad ahead={7} className="mt-8 hidden w-full max-w-sm lg:block" />
           </div>
-          <JoinForm open={open} onView={show} />
+          <div>
+            <JoinForm open={open} onView={show} />
+            <OutsideNotice />
+          </div>
         </div>
         {children}
       </main>
@@ -219,9 +209,9 @@ export function PlayerApp({ initial, children }: { initial: PlayerView; children
       {message && <p role="alert" className="mt-4 rounded-xl bg-stop px-4 py-3 text-white">{message}</p>}
     </>
   );
-  const props = { view, me, busy, act, notice };
+  const props = { view, me, busy, act, notice, pushKey };
   if (me.status === 'waiting') return <Waiting {...props} />;
   if (me.status === 'called') return <Called {...props} />;
-  if (me.status === 'playing') return <Playing {...props} />;
+  if (me.status === 'playing' || me.status === 'scoring') return <Playing me={me} now={view.now} notice={notice} />;
   return <Ended {...props} />;
 }

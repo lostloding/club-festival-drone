@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { database, places } from '../live/data';
 import { change, readState, shared, type State } from '../live/store';
 import { isActive, playerView, tryRecovery, type Attempts, type Player, type PlayerView } from './player';
+import { readPlayer } from './players';
 import { join, remove, type JoinProblem } from './queue';
 
 const COOKIE = '__Host-player';
@@ -25,12 +26,6 @@ async function remember(id: string, secret: string) {
 
 const forgetCookie = async () => (await cookies()).set(COOKIE, '', { httpOnly: true, secure: true, path: '/', maxAge: 0, ...(developing ? { sameSite: 'none' as const, partitioned: true } : {}) });
 
-export async function readPlayer(id: string): Promise<Player | null> {
-  const db = database();
-  if (!db) return shared.memory.players.get(id) ?? null;
-  return ((await places(db).players.doc(id).get()).data() as Player | undefined) ?? null;
-}
-
 export type Session = { id: string; player: Player };
 
 export async function currentPlayer(): Promise<Session | null> {
@@ -43,7 +38,7 @@ export async function currentPlayer(): Promise<Session | null> {
 }
 
 export const viewFor = (state: State, session: Session | null): PlayerView =>
-  playerView(state.queue, session?.id ?? null, session?.player ?? null, Date.now());
+  playerView(state, session?.id ?? null, session?.player ?? null, Date.now());
 
 // 줄에서 막 나갔으면 들고 있던 기록이 예전 것이라 다시 읽는다.
 export async function freshView(state: State, session: Session | null): Promise<PlayerView> {
@@ -59,48 +54,49 @@ export async function currentView(): Promise<PlayerView> {
   return freshView(state, session);
 }
 
-type Joined = { problem: JoinProblem | 'already' | null; view: PlayerView; calledUntil: number | null };
+type Joined = { problem: JoinProblem | 'already' | null; view: PlayerView };
 
 export async function joinLine({ number, name }: { number: string; name: string }): Promise<Joined> {
   const before = await currentPlayer();
   if (before) {
     const view = await freshView(await readState(), before);
-    if (view.me && isActive(view.me.status)) return { problem: 'already', view, calledUntil: null };
+    if (view.me && isActive(view.me.status)) return { problem: 'already', view };
   }
   const id = randomUUID();
   const secret = randomBytes(32).toString('base64url');
   const code = String(randomInt(10_000)).padStart(4, '0');
   const player: Player = { number, name, code, tokens: [hash(secret)], status: 'waiting', noShows: 0, result: null, createdAt: Date.now() };
-  const { value, state, calledUntil } = await change((draft) => {
+  const { value, state } = await change((draft) => {
     const step = join(draft.queue, { id, number, name });
     if (typeof step === 'string') return step;
     draft.player(id, player);
     draft.take(step);
     return null;
   });
-  if (value) return { problem: value, view: viewFor(state, null), calledUntil };
+  if (value) return { problem: value, view: viewFor(state, null) };
   await remember(id, secret);
-  return { problem: null, view: viewFor(state, { id, player }), calledUntil };
+  return { problem: null, view: viewFor(state, { id, player }) };
 }
 
 // 게임을 하고 있으면 지울 수 없다. 이미 나온 점수는 순위에 쓰이므로 이 폰의 기억만 지운다.
-export async function forgetMe(): Promise<{ playing: boolean; view: PlayerView; calledUntil: number | null }> {
+export async function forgetMe(): Promise<{ playing: boolean; view: PlayerView }> {
   const session = await currentPlayer();
   if (!session) {
     await forgetCookie();
-    return { playing: false, view: viewFor(await readState(), null), calledUntil: null };
+    return { playing: false, view: viewFor(await readState(), null) };
   }
-  const { value: playing, state, calledUntil } = await change((draft) => {
+  const { value: playing, state } = await change((draft) => {
     const { turn } = draft.queue;
-    if (turn?.id === session.id && turn.status === 'playing') return true;
+    if (turn?.id === session.id && turn.status !== 'called') return true;
     const step = remove(draft.queue, session.id);
     if (step) draft.take(step);
     if (step || !session.player.result) draft.forget(session.id);
+    else draft.player(session.id, { push: [] });
     return false;
   });
-  if (playing) return { playing, view: viewFor(state, session), calledUntil };
+  if (playing) return { playing, view: viewFor(state, session) };
   await forgetCookie();
-  return { playing, view: viewFor(state, null), calledUntil };
+  return { playing, view: viewFor(state, null) };
 }
 
 export async function recover(number: string, code: string): Promise<'locked' | 'wrong' | PlayerView> {

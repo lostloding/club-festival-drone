@@ -1,4 +1,7 @@
-import type { PlayerStatus, Queue, Score } from './queue';
+import type { LandingPoints } from '../board/types';
+import type { State } from '../live/store';
+import type { Subscription } from '../push/subscription';
+import type { PlayerStatus, Score } from './queue';
 
 export type Player = {
   number: string;
@@ -9,6 +12,8 @@ export type Player = {
   noShows: number;
   result: Score | null;
   createdAt: number;
+  // 알림을 켠 폰들
+  push?: Subscription[];
 };
 
 export type Me = {
@@ -19,25 +24,31 @@ export type Me = {
   noShows: number;
   // 지금 하는 사람까지 넣은 앞사람 수
   ahead: number;
+  // 부르는 중이면 시작해야 하는 시각, 게임을 시작했으면 끝나는 시각
   deadline: number | null;
+  goAt: number | null;
+  // 게임하는 동안 바뀌고 있는 점수. 심판이 확정한 점수는 result에 있다.
+  live: { landing: LandingPoints | null; obstacle: number } | null;
   result: Score | null;
 };
 
-export type PlayerView = { revision: number; now: number; open: boolean; waiting: number; noShowMs: number; noShowLimit: number; me: Me | null };
+export type PlayerView = { revision: number; now: number; open: boolean; waiting: number; nearAhead: number; noShowMs: number; noShowLimit: number; me: Me | null };
 
-export const isActive = (status: PlayerStatus) => status === 'waiting' || status === 'called' || status === 'playing';
+export const isActive = (status: PlayerStatus) => status === 'waiting' || status === 'called' || status === 'playing' || status === 'scoring';
 
-export function playerView(queue: Queue, id: string | null, player: Player | null, now: number): PlayerView {
+export function playerView({ game, queue }: State, id: string | null, player: Player | null, now: number): PlayerView {
   const { turn, waiting, rules } = queue;
   const shared = {
-    revision: queue.revision, now, open: queue.open, waiting: waiting.length + (turn ? 1 : 0),
-    noShowMs: rules.noShowMs, noShowLimit: rules.noShowLimit,
+    // 둘 다 늘기만 하므로 더해도 새 내용일수록 크다.
+    revision: queue.revision + game.revision, now, open: queue.open, waiting: waiting.length + (turn ? 1 : 0),
+    nearAhead: rules.nearAhead, noShowMs: rules.noShowMs, noShowLimit: rules.noShowLimit,
   };
   if (!player) return { ...shared, me: null };
   const { number, name, code, result } = player;
-  const me = { number, name, code, result, ahead: 0, deadline: null };
+  const me = { number, name, code, result, ahead: 0, deadline: null, goAt: null, live: null };
   if (turn?.id === id) {
-    return { ...shared, me: { ...me, status: turn.status, noShows: turn.noShows, deadline: turn.status === 'called' ? turn.deadline : null } };
+    const live = turn.status === 'called' ? null : { landing: game.landing, obstacle: game.obstacle };
+    return { ...shared, me: { ...me, status: turn.status, noShows: turn.noShows, deadline: turn.deadline, goAt: turn.goAt, live } };
   }
   const index = waiting.findIndex((entry) => entry.id === id);
   if (index >= 0) return { ...shared, me: { ...me, status: 'waiting', noShows: waiting[index].noShows, ahead: index + (turn ? 1 : 0) } };

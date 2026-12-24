@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useReady } from '@/components/live/use-ready';
 import type { PlayerView } from '@/lib/queue/player';
+import { useDevice } from './use-device';
 
 const field = 'mt-1 block w-full rounded-lg border border-[#7488a5] bg-white px-4 py-3 text-lg';
 const submitButton = 'w-full rounded-xl bg-ink px-5 py-4 text-xl font-extrabold text-white hover:bg-pad-deep disabled:opacity-60';
@@ -31,7 +32,13 @@ export function JoinForm({ open, onView }: Props) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const ready = useReady();
+  const device = useDevice();
   const joining = mode === 'join';
+  // 아이폰의 홈 화면 앱은 사파리에서 선 줄을 모르므로 복구 번호부터 묻는다.
+  const fromHome = Boolean(device?.ios && device.standalone);
+  useEffect(() => {
+    if (fromHome) setMode('recover');
+  }, [fromHome]);
 
   function change(next: typeof mode) {
     setMode(next);
@@ -76,7 +83,7 @@ export function JoinForm({ open, onView }: Props) {
   return (
     <form key={mode} onSubmit={submit} className="space-y-4 rounded-3xl bg-white p-6 text-ink">
       <h2 className="text-2xl font-extrabold">{joining ? '줄 서기' : '내 순서 이어서 보기'}</h2>
-      {!joining && <p>줄을 설 때 받은 네 자리 복구 번호를 적어 주세요.</p>}
+      {!joining && <p>{fromHome && '사파리에서 줄을 섰다면 '}줄을 설 때 받은 네 자리 복구 번호를 적어 주세요.</p>}
       {numberField}
       {joining ? (
         <>

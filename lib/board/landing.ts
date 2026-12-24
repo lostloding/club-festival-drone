@@ -1,9 +1,11 @@
 import type { Detection } from '../detector/types';
 import { zonePoints, type Board, type LandingPoints, type Point } from './types';
 
-const STILL_MS = 1200;
+export const STILL_MS = 1200;
 const LOST_MS = 500;
 const STILL_DISTANCE = 0.03;
+const TAKEOFF_DISTANCE = 0.1;
+const GONE_MS = 1000;
 
 function contains(polygon: Point[], { x, y }: Point) {
   let inside = false;
@@ -34,13 +36,22 @@ export function createLandingTracker() {
   let trail: (Point & { at: number })[] = [];
   // 드론 상자 안에서 덮개가 있던 자리(0~1)
   let spot: Point = { x: 0.5, y: 0.5 };
+  // 출발 전에 놓여 있던 자리. 여기서 벗어나거나 화면에서 사라졌다 와야 날았다고 본다.
+  let parked: { from: Point | null; seenAt: number } | null = null;
 
   return {
     reset() {
       trail = [];
+      parked = null;
+    },
+    // 게임이 시작될 때 부른다. 판 위에 놓고 출발해도 날기 전에는 착지로 세지 않는다.
+    waitForFlight(now: number) {
+      trail = [];
+      parked = { from: null, seenAt: now };
     },
     // here는 지금 덮개가 있는 구역, landed는 한곳에 멈춰 있을 때만 그 구역의 점수
     update(detections: Detection[], board: Board, now: number) {
+      if (parked && now - parked.seenAt > GONE_MS) parked = null;
       if (trail.length && now - trail[trail.length - 1].at > LOST_MS) trail = [];
       const drone = [...detections].sort((a, b) => Number(!a.top) - Number(!b.top) || b.score - a.score)[0];
       // 덮개가 잠깐 안 보이면 드론 상자 안의 직전 자리로 이어 간다. 덮개를 한 번도 못 봤으면 판정하지 않는다.
@@ -58,11 +69,18 @@ export function createLandingTracker() {
 
       const here = pointsAt(board, point);
       const area = bounds(board[board.length - 1]);
+      const [areaWidth, areaHeight] = [area.right - area.left, area.bottom - area.top];
+      if (parked) {
+        parked = { from: parked.from ?? point, seenAt: now };
+        const { x, y } = parked.from!;
+        if (Math.hypot((point.x - x) / areaWidth, (point.y - y) / areaHeight) < TAKEOFF_DISTANCE) return { here, landed: null };
+        parked = null;
+      }
       const moved = bounds(trail);
       const still =
         enough >= 0 &&
-        moved.right - moved.left < (area.right - area.left) * STILL_DISTANCE &&
-        moved.bottom - moved.top < (area.bottom - area.top) * STILL_DISTANCE;
+        moved.right - moved.left < areaWidth * STILL_DISTANCE &&
+        moved.bottom - moved.top < areaHeight * STILL_DISTANCE;
       return { here, landed: still ? here : null };
     },
   };

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { fail, readBody } from '@/lib/http';
-import { setAlarm } from '@/lib/live/alarm';
 import { readPerson } from '@/lib/queue/player';
 import { joinLine } from '@/lib/queue/session';
 
@@ -19,8 +18,7 @@ export async function POST(request: Request) {
   if (!person) return fail('학번은 숫자 3~10자리, 이름은 두 글자 이상으로 적어 주세요.', 400);
   if ((body as { agreed?: unknown }).agreed !== true) return fail('개인정보 안내에 동의해야 줄을 설 수 있어요.', 400);
   try {
-    const { problem, view, calledUntil } = await joinLine(person);
-    setAlarm(calledUntil);
+    const { problem, view } = await joinLine(person);
     return problem ? fail(problems[problem], 409, { problem, view }) : NextResponse.json({ view });
   } catch (error) {
     console.error('join failed', error);

@@ -4,6 +4,8 @@ export type CameraSettings = {
   resolution: '480' | '720' | '1080';
   inputSize: 320 | 480 | 640;
   mirror: boolean;
+  // 착지 점수를 카메라가 바로 넣는다. 끄면 심판이 눌러야 들어간다.
+  autoScore: boolean;
 };
 
 export const resolutions = {
@@ -24,6 +26,7 @@ export const defaultSettings: CameraSettings = {
   resolution: '720',
   inputSize: 480,
   mirror: false,
+  autoScore: true,
 };
 
 const KEY = 'drone-camera-settings';
@@ -37,6 +40,7 @@ export function readSettings(): CameraSettings {
       resolution: saved.resolution in resolutions ? saved.resolution : defaultSettings.resolution,
       inputSize: inputSizes.some((size) => size.value === saved.inputSize) ? saved.inputSize : defaultSettings.inputSize,
       mirror: saved.mirror === true,
+      autoScore: saved.autoScore !== false,
     };
   } catch {
     return defaultSettings;
