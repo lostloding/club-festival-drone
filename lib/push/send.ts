@@ -3,6 +3,7 @@ import { createECDH } from 'node:crypto';
 import { sendNotification } from 'web-push';
 import { plain, signed } from '../game/game';
 import { change } from '../live/store';
+import type { Subscription } from './subscription';
 import type { Notice } from '../queue/notices';
 import { readPlayer } from '../queue/players';
 import { setPush } from '../queue/queue';
@@ -39,33 +40,52 @@ function message(notice: Notice): { title: string; body: string; ttl: number } {
   }
 }
 
+// 방금 켠 폰은 알림 회사의 다른 지역 서버까지 등록이 퍼지기 전이라 잠깐 없는 폰이라고 답한다.
+const FRESH_MS = 120_000;
+const RETRY_MS = [1500, 3000, 6000];
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+async function sendOnce(subscription: Subscription, payload: string, ttl: number): Promise<'sent' | 'gone' | 'failed'> {
+  try {
+    await sendNotification(subscription, payload, { TTL: ttl, urgency: 'high', timeout: 8000, vapidDetails: { subject: siteUrl, ...keys } });
+    return 'sent';
+  } catch (error) {
+    const { statusCode, message: reason } = error as { statusCode?: number; message: string };
+    if (statusCode === 404 || statusCode === 410) return 'gone';
+    console.error('push failed', statusCode ?? reason);
+    return 'failed';
+  }
+}
+
+async function sendToPhone(subscription: Subscription, payload: string, ttl: number) {
+  const fresh = Date.now() - (subscription.at ?? 0) < FRESH_MS;
+  let result = await sendOnce(subscription, payload, ttl);
+  for (const wait of fresh ? RETRY_MS : []) {
+    if (result !== 'gone') break;
+    await sleep(wait);
+    result = await sendOnce(subscription, payload, ttl);
+  }
+  return fresh && result === 'gone' ? 'failed' : result;
+}
+
 // 몇 대에 전했는지 돌려준다.
 async function sendTo(notice: Notice): Promise<number> {
   const player = await readPlayer(notice.id);
   const subscriptions = player?.push ?? [];
   if (!subscriptions.length) return 0;
   const { ttl, ...text } = message(notice);
-  const dead: string[] = [];
-  const sent = await Promise.all(
-    subscriptions.map((subscription) =>
-      sendNotification(subscription, JSON.stringify({ ...text, kind: notice.kind }), {
-        TTL: ttl, urgency: 'high', timeout: 8000, vapidDetails: { subject: siteUrl, ...keys },
-      }).then(() => 1, ({ statusCode, message: reason }: { statusCode?: number; message: string }) => {
-        // 앱을 지웠거나 알림을 끈 폰
-        if (statusCode === 404 || statusCode === 410) dead.push(subscription.endpoint);
-        else console.error('push failed', statusCode ?? reason);
-        return 0;
-      }),
-    ),
-  );
-  if (dead.length) {
-    const push = subscriptions.filter(({ endpoint }) => !dead.includes(endpoint));
+  const payload = JSON.stringify({ ...text, kind: notice.kind });
+  const results = await Promise.all(subscriptions.map((subscription) => sendToPhone(subscription, payload, ttl)));
+  // 앱을 지웠거나 알림을 끈 폰은 뺀다. 보내는 사이에 새로 켠 폰은 남긴다.
+  const gone = subscriptions.filter((_, index) => results[index] === 'gone').map(({ endpoint }) => endpoint);
+  if (gone.length) {
+    const push = ((await readPlayer(notice.id))?.push ?? []).filter(({ endpoint }) => !gone.includes(endpoint));
     await change((draft) => {
       draft.player(notice.id, { push });
       draft.queue = setPush(draft.queue, notice.id, push.length > 0);
     }, true);
   }
-  return sent.reduce<number>((sum, count) => sum + count, 0);
+  return results.filter((result) => result === 'sent').length;
 }
 
 export async function notify(notices: Notice[]): Promise<number> {

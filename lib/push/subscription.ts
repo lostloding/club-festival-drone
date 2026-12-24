@@ -1,4 +1,5 @@
-export type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
+// at은 이 폰이 알림을 켠 때
+export type Subscription = { endpoint: string; keys: { p256dh: string; auth: string }; at?: number };
 
 // 알림을 대신 전해 주는 회사(구글, 모질라, 애플, 마이크로소프트)의 주소만 받는다.
 // 아무 주소나 받으면 우리 서버가 남의 서버에 요청을 보내게 만들 수 있다.

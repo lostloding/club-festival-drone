@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const { id, player } = session;
     const others = (player.push ?? []).filter(({ endpoint }) => endpoint !== subscription.endpoint);
     if (others.length === (player.push ?? []).length) {
-      await save(id, [...others, subscription].slice(-MAX_PHONES));
+      await save(id, [...others, { ...subscription, at: Date.now() }].slice(-MAX_PHONES));
       after(() => notify([{ id, kind: 'on' }]).catch((error) => console.error('push failed', error)));
     }
     return NextResponse.json({ ok: true });
