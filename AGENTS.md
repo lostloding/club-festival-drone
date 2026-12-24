@@ -23,7 +23,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 단계: 1 관리자 로그인·카메라·인식 / 2 참가자 등록·대기열·노쇼·폰 기억 / 3 게임 진행·점수 입력·결과·알림 / 4 설정·참가자·순위 탭, /ranking, /call / 5 디자인·Vercel 배포·실제 폰 시험 / 6 자동 점수(방식 확정 후).
 - 현재 1단계에 사용자가 요청한 착지 점수 판정과 심판 점수판을 앞당겨 넣었다. 대시보드와 카메라 인식 탭이 작동하고 나머지 탭은 단계 안내만 있다.
 - 결정: Next.js + Firebase(로그인은 Auth, 저장은 Firestore) + Vercel. 사용자는 Firebase 계정이 있다. 무료 요금제로 만들고, 창이 닫혀도 도는 노쇼 처리는 2단계에서 무료 외부 타이머가 주소를 부르는 방식으로 한다.
-- 결정(2026-12-24 바뀜): GitHub 저장소 club-festival-drone은 공개, 라이선스 AGPL-3.0. 사용자가 링크를 원해 Vercel 공개를 5단계보다 앞당긴다.
+- 결정(2026-12-24 바뀜): GitHub 저장소 lostloding/club-festival-drone은 공개, 라이선스 AGPL-3.0(2026-12-24에 만들고 올림). 사용자가 링크를 원해 Vercel 공개를 5단계보다 앞당긴다.
 - 결정: 관리자는 공용 계정 하나, 이메일 없이 이름과 비밀번호로 로그인. 이름을 내부용 주소로 바꿔 Firebase 로그인에 쓴다. 관리자 여부는 계정의 role = admin 표시로 정하고 scripts/create-admin.mjs만 붙인다.
 - Firebase 연결 전에는 개발 중에만 로그인 없이 관리자 화면이 열린다. 배포본에서는 절대 열리지 않아야 한다.
 - 카메라와 인식은 관리자 화면 전체에서 유지되어 탭을 옮겨도 계속된다. 영상은 서버로 보내지 않는다.
@@ -37,3 +37,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 저장: live/game은 지금 진행 중인 게임 하나, results는 확정한 게임 기록. 동시에 들어온 점수는 묶어서 한 번에 저장한다(하나씩 하면 10초 넘게 밀린다).
 - Firebase 연결 완료(2026-12-24): 로그인, 관리자 계정, 저장을 실제로 확인했다. 저장 공간은 서울이고 서버로만 읽고 쓰므로 보안 규칙은 사용자 확인을 받고 모두 막았다(firestore.rules). 브라우저에서 직접 읽는 코드를 만들지 않는다. Vercel 서버 위치도 서울(icn1)로 맞춘다.
 - Ultralytics YOLO가 AGPL-3.0이라 코드를 공개하기로 했다. 사이트 첫 화면에 코드 주소를 걸어 둔다. 저장소에 사람 사진, 키, 프로젝트 이름을 넣지 않는다.
+- Vercel에는 사용자가 카드로 넣은 VERCEL_TOKEN으로 직접 올린다. Firebase 값 두 개는 Vercel 환경 변수에 넣고, ADMIN_NAME과 ADMIN_PASSWORD는 배포본에 필요 없어 넣지 않는다.
