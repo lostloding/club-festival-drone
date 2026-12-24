@@ -1,0 +1,39 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+## 이 앱
+
+동아리 축제 드론 착지 게임 사이트. 사용자가 준 전체 명세를 6단계로 나눠 만들고, 단계마다 멈춰 확인을 받는다.
+
+- 단계: 1 관리자 로그인·카메라·인식 / 2 참가자 등록·대기열·노쇼·폰 기억 / 3 게임 진행·점수 입력·결과·알림 / 4 설정·참가자·순위 탭, /ranking, /call / 5 디자인·Vercel 배포·실제 폰 시험 / 6 자동 점수(방식 확정 후).
+- 현재 1단계에 사용자가 요청한 착지 점수 판정과 심판 점수판을 앞당겨 넣었다. 대시보드와 카메라 인식 탭이 작동하고 나머지 탭은 단계 안내만 있다.
+- 결정: Next.js + Firebase(로그인은 Auth, 저장은 Firestore) + Vercel. 사용자는 Firebase 계정이 있다. 무료 요금제로 만들고, 창이 닫혀도 도는 노쇼 처리는 2단계에서 무료 외부 타이머가 주소를 부르는 방식으로 한다.
+- 결정(2026-12-24 바뀜): GitHub 저장소 club-festival-drone은 공개, 라이선스 AGPL-3.0. 사용자가 링크를 원해 Vercel 공개를 5단계보다 앞당긴다.
+- 결정: 관리자는 공용 계정 하나, 이메일 없이 이름과 비밀번호로 로그인. 이름을 내부용 주소로 바꿔 Firebase 로그인에 쓴다. 관리자 여부는 계정의 role = admin 표시로 정하고 scripts/create-admin.mjs만 붙인다.
+- Firebase 연결 전에는 개발 중에만 로그인 없이 관리자 화면이 열린다. 배포본에서는 절대 열리지 않아야 한다.
+- 카메라와 인식은 관리자 화면 전체에서 유지되어 탭을 옮겨도 계속된다. 영상은 서버로 보내지 않는다.
+- 카메라 조절값은 그 노트북에만 저장한다.
+- 결정: 드론은 ALUX BRC-105. 점수는 윗면 가운데 흰색 타원 덮개의 위치로 정한다. 모델은 drone(전체)과 drone_top(덮개)을 찾고, 드론 상자 안의 덮개만 인정한다.
+- 모델: public/models/drone.onnx(축제 장소 사진으로 학습할 것)가 있으면 사용, 없으면 drone-starter.onnx(제품 사진 합성 + 사용자가 준 실제 사진 4장으로 만든 첫 모델). 실제 사진 재학습은 docs의 설명서와 Colab 노트로 하고 ml/brc105-starter.pt에서 이어서 배운다.
+- WebGPU를 먼저 쓰되 느리면 WASM과 속도를 비교해 빠른 쪽을 고른다. 사용자 노트북 사양이 낮다.
+- 결정: 착지판은 검은 테이프 팔각형 네 줄이고 가운데부터 10, 8, 6, 4점. 장애물은 관계자(심판)가 +1, -1을 누르고 모든 심판 기기에 실시간으로 보인다.
+- 가정(사용자 확인 전): 테이프 위는 안쪽 점수, 판 밖은 0점, 총점은 착지 + 장애물이고 음수도 된다.
+- 카메라 판정은 제안만 하고 심판이 눌러야 점수가 된다. 드론이 줄을 가리는 동안은 마지막으로 찾은 판 자리를 쓴다.
+- 저장: live/game은 지금 진행 중인 게임 하나, results는 확정한 게임 기록. 동시에 들어온 점수는 묶어서 한 번에 저장한다(하나씩 하면 10초 넘게 밀린다).
+- Firebase 연결 완료(2026-12-24): 로그인, 관리자 계정, 저장을 실제로 확인했다. 저장 공간은 서울이고 서버로만 읽고 쓰므로 보안 규칙은 사용자 확인을 받고 모두 막았다(firestore.rules). 브라우저에서 직접 읽는 코드를 만들지 않는다. Vercel 서버 위치도 서울(icn1)로 맞춘다.
+- Ultralytics YOLO가 AGPL-3.0이라 코드를 공개하기로 했다. 사이트 첫 화면에 코드 주소를 걸어 둔다. 저장소에 사람 사진, 키, 프로젝트 이름을 넣지 않는다.

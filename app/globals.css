@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --color-sky: #e4ecf5;
+  --color-haze: #f3f7fb;
+  --color-line: #c5d3e3;
+  --color-ink: #13233d;
+  --color-muted: #4b5d78;
+  --color-pad: #1b4fc4;
+  --color-pad-deep: #143c98;
+  --color-mark: #ffc931;
+  --color-ok: #0c7350;
+  --color-stop: #b52a1c;
+}
+
+html {
+  background: var(--color-sky);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+button,
+select,
+input[type='range'],
+input[type='checkbox'] {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-pad);
+  outline-offset: 2px;
+}
+
+input[type='range'],
+input[type='checkbox'] {
+  accent-color: var(--color-pad);
+}
