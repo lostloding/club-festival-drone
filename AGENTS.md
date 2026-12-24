@@ -29,6 +29,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Firebase 연결 전에는 개발 중에만 로그인 없이 관리자 화면이 열린다. 배포본에서는 절대 열리지 않아야 한다.
 - 카메라와 인식은 관리자 화면 전체에서 유지되어 탭을 옮겨도 계속된다. 영상은 서버로 보내지 않는다.
 - 카메라 조절값은 그 노트북에만 저장한다.
+- 디자인(2026-12-24): 팔각형 착지판과 BRC-105 그림이 주제다. 화면 색이 상태를 말한다: 기다림 파랑, 내 차례 노랑, 게임 중 남색, 확정 대기 주황(심판), 결과는 착지한 자리 색. 점수 색은 components/pad/zones.ts 한 곳에서 정한다(10 노랑, 8 주황, 6 민트, 4 하늘). 제목 글꼴(Bagel Fat One)은 작으면 뭉개져 큰 제목과 숫자에만 쓰고, 버튼 모양은 components/ui.ts를 쓴다.
 - 결정: 드론은 ALUX BRC-105. 점수는 윗면 가운데 흰색 타원 덮개의 위치로 정한다. 모델은 drone(전체)과 drone_top(덮개)을 찾고, 드론 상자 안의 덮개만 인정한다.
 - 모델: public/models/drone.onnx(축제 장소 사진으로 학습할 것)가 있으면 사용, 없으면 drone-starter.onnx(제품 사진 합성 + 사용자가 준 실제 사진 4장으로 만든 첫 모델). 실제 사진 재학습은 docs의 설명서와 Colab 노트로 하고 ml/brc105-starter.pt에서 이어서 배운다.
 - WebGPU를 먼저 쓰되 느리면 WASM과 속도를 비교해 빠른 쪽을 고른다. 사용자 노트북 사양이 낮다.

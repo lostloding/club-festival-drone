@@ -1,6 +1,6 @@
 import type { Link } from './use-live';
 
-const box = 'rounded-xl bg-stop px-4 py-3 text-white';
+const box = 'rounded-2xl bg-stop px-4 py-3 font-semibold text-white';
 
 export function LinkNotice({ link, message, off }: { link: Link; message: string; off: string }) {
   return (

@@ -6,7 +6,8 @@ import { ConfirmButton } from '@/components/live/confirm-button';
 import { Countdown } from '@/components/live/countdown';
 import { LinkNotice } from '@/components/live/link-notice';
 
-const looks = { called: 'bg-mark', playing: 'bg-pad text-white', scoring: 'bg-ink text-white' };
+// 참가자 폰과 같은 색: 부르면 노랑, 게임 중이면 남색. 심판이 할 일이 남으면 주황.
+const looks = { called: 'bg-mark', playing: 'on-dark bg-ink text-white', scoring: 'bg-[#ff8062]' };
 const says = { called: '부르고 있어요', playing: '게임 중이에요', scoring: '시간이 끝났어요. 점수를 확정해 주세요.' };
 
 export function TurnStrip() {
@@ -14,10 +15,10 @@ export function TurnStrip() {
   const { turn, waiting, open } = queue;
 
   return (
-    <div className="sticky top-0 z-10 -mx-5 mb-4 space-y-3 bg-sky px-5 py-2 sm:-mx-8 sm:px-8">
-      <div className={`flex min-h-20 flex-wrap items-center gap-x-5 gap-y-2 rounded-xl px-5 py-3 ${turn ? looks[turn.status] : 'bg-white'}`}>
+    <div className="sticky top-0 z-10 -mx-4 mb-2 space-y-3 bg-sky px-4 py-2 sm:-mx-8 sm:px-8">
+      <div className={`flex min-h-18 flex-wrap items-center gap-x-5 gap-y-2 rounded-3xl px-5 py-2.5 ${turn ? looks[turn.status] : 'bg-white'}`}>
         {turn && turn.status !== 'scoring' && (
-          <Countdown deadline={turn.deadline} goAt={turn.goAt} now={queue.now} className="min-w-[2.2em] text-5xl leading-none font-extrabold tracking-tight" />
+          <Countdown deadline={turn.deadline} goAt={turn.goAt} now={queue.now} className="min-w-[2.3em] text-5xl" />
         )}
         <p className="leading-snug" aria-live="polite">
           {turn ? (
@@ -31,7 +32,7 @@ export function TurnStrip() {
           )}
         </p>
         {turn?.status === 'called' && (
-          <button onClick={() => void act({ type: 'start', id: turn.id })} disabled={busy} className="rounded-lg bg-ink px-4 py-2 font-bold text-white hover:bg-pad-deep disabled:opacity-60">
+          <button onClick={() => void act({ type: 'start', id: turn.id })} disabled={busy} className="rounded-full bg-ink px-5 py-2 font-bold text-white hover:bg-pad-deep disabled:opacity-60">
             대신 시작
           </button>
         )}
@@ -39,7 +40,7 @@ export function TurnStrip() {
           <div>
             <ConfirmButton
               label="지금 끝내기" question="남은 시간을 버리고 끝낼까요?" yes="끝내기" no="계속하기" disabled={busy} onConfirm={() => void act({ type: 'end', id: turn.id })}
-              className="rounded-lg border border-white px-4 py-2 font-semibold hover:bg-white hover:text-ink disabled:opacity-60"
+              className="rounded-full border border-white/70 px-4 py-2 font-semibold hover:bg-white hover:text-ink disabled:opacity-60"
             />
           </div>
         )}

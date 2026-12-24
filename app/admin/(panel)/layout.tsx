@@ -22,7 +22,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             로그인과 저장을 연결하기 전이라 미리보기에서만 바로 열려요. 여기서 매긴 점수는 시험용이라 나중에 사라져요.
           </p>
         )}
-        <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">{children}</main>
+        <main className="mx-auto max-w-7xl px-4 pt-3 pb-10 sm:px-8">{children}</main>
       </AdminLiveProvider>
     </CameraProvider>
   );

@@ -2,19 +2,19 @@
 
 import { Bell, BellRing, Share, SquarePlus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { markButton, textButton } from '@/components/ui';
 import { useDevice } from './use-device';
 import { usePush } from './use-push';
 
-const box = 'mt-5 rounded-2xl bg-white p-4 text-ink';
-const mainButton = 'flex w-full items-center justify-center gap-2 rounded-xl bg-mark px-5 py-3 text-lg font-extrabold hover:bg-ink hover:text-white disabled:opacity-60';
-const linkButton = 'font-semibold text-pad underline underline-offset-4';
+const box = 'mt-5 rounded-3xl bg-white p-5 text-ink';
+const mainButton = `flex w-full items-center justify-center gap-2 px-5 py-3.5 text-xl ${markButton}`;
 
 const Stay = () => <p className="mt-1">이 화면을 켜 두면 차례가 됐을 때 소리와 색으로 알려 드려요.</p>;
 
 function Step({ picture, children }: { picture: ReactNode; children: ReactNode }) {
   return (
     <li className="flex items-center gap-4">
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-sky text-pad" aria-hidden="true">{picture}</span>
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-sky text-pad" aria-hidden="true">{picture}</span>
       <span>{children}</span>
     </li>
   );
@@ -40,10 +40,10 @@ function IphoneGuide({ code }: { code: string }) {
         <Step picture={<Share className="size-7" />}>아래쪽 <strong>공유</strong> 버튼을 눌러요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.</Step>
         <Step picture={<SquarePlus className="size-7" />}><strong>홈 화면에 추가</strong>를 눌러요.</Step>
         <Step picture={<img src="/icon-192.png" alt="" className="size-11 rounded-lg" />}>홈 화면에 생긴 <strong>드론 착지</strong> 아이콘으로 열어요.</Step>
-        <Step picture={<span className="text-xl font-extrabold tabular-nums">{code}</span>}>학번과 복구 번호 <strong>{code}</strong>를 적으면 지금 순서가 그대로 나와요.</Step>
+        <Step picture={<span className="font-display text-lg">{code}</span>}>학번과 복구 번호 <strong>{code}</strong>를 적으면 지금 순서가 그대로 나와요.</Step>
         <Step picture={<BellRing className="size-7" />}><strong>차례 알림 받기</strong>를 눌러요.</Step>
       </ol>
-      <button onClick={() => setOpen(false)} className={`mt-4 ${linkButton}`}>접기</button>
+      <button onClick={() => setOpen(false)} className={`mt-4 text-pad ${textButton}`}>접기</button>
     </section>
   );
 }
@@ -85,20 +85,20 @@ export function NotifyCard({ pushKey, code, nearAhead }: { pushKey: string; code
     );
   }
   return (
-    <div className={box}>
+    <div className="mt-5">
       {status === 'on' ? (
-        <div className="flex items-center gap-3">
-          <BellRing aria-hidden="true" className="size-6 shrink-0 text-ok" />
-          <p className="mr-auto" role="status">알림을 켰어요. 앞에 {nearAhead}명 남았을 때와 내 차례에 알려 드려요.</p>
-          <button onClick={() => void turnOff()} disabled={busy} className={`shrink-0 ${linkButton}`}>끄기</button>
+        <div className="flex items-center gap-3 rounded-2xl bg-pad-deep px-4 py-3">
+          <BellRing aria-hidden="true" className="size-6 shrink-0 text-mark" />
+          <p className="mr-auto leading-snug" role="status">알림을 켰어요. 앞에 {nearAhead}명 남았을 때와 내 차례에 알려 드려요.</p>
+          <button onClick={() => void turnOff()} disabled={busy} className={`shrink-0 px-2 py-2 ${textButton}`}>끄기</button>
         </div>
       ) : (
         <button onClick={() => void turnOn()} disabled={busy} className={mainButton}>
-          <Bell aria-hidden="true" className="size-5" />
+          <Bell aria-hidden="true" className="size-6" />
           {busy ? '켜는 중' : '차례 알림 받기'}
         </button>
       )}
-      {message && <p role="alert" className="mt-2 font-semibold text-stop">{message}</p>}
+      {message && <p role="alert" className="mt-3 rounded-2xl bg-stop px-4 py-3 font-semibold">{message}</p>}
     </div>
   );
 }

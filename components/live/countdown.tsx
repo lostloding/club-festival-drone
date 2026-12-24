@@ -1,5 +1,6 @@
 'use client';
 
+import { Digits } from './digits';
 import { useServerTime } from './use-server-time';
 
 type Props = {
@@ -10,13 +11,13 @@ type Props = {
   className?: string;
 };
 
-export function Countdown({ deadline, now, goAt, className }: Props) {
+export function Countdown({ deadline, now, goAt, className = '' }: Props) {
   const time = useServerTime(now);
   const ready = goAt ? Math.ceil((goAt - time) / 1000) : 0;
   const seconds = Math.max(0, Math.ceil((deadline - time) / 1000));
   return (
-    <span role="timer" className={`tabular-nums ${className ?? ''}`}>
-      {ready > 0 ? ready : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
+    <span role="timer" className={`relative -top-[0.05em] font-display leading-none ${className}`}>
+      <Digits>{ready > 0 ? String(ready) : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}</Digits>
     </span>
   );
 }

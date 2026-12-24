@@ -2,9 +2,9 @@
 
 import { inputSizes, resolutions, type CameraSettings } from '@/lib/camera/settings';
 import { builtInCamera } from '@/lib/camera/devices';
+import { field, panel, plainButton } from '@/components/ui';
 import { useCamera } from './camera-provider';
 
-const select = 'mt-1 block w-full rounded-lg border border-[#7488a5] bg-white px-3 py-2.5 text-base disabled:bg-haze disabled:text-muted';
 
 export function CameraControls() {
   const { devices, activeDeviceId, settings, updateSettings, model, status, stop } = useCamera();
@@ -12,13 +12,13 @@ export function CameraControls() {
   const percent = Math.round(settings.confidence * 100);
 
   return (
-    <section aria-labelledby="camera-controls" className="space-y-6 rounded-2xl bg-white p-6">
-      <h2 id="camera-controls" className="text-xl font-bold">카메라 조절</h2>
+    <section aria-labelledby="camera-controls" className={`space-y-6 ${panel}`}>
+      <h2 id="camera-controls" className="text-xl font-extrabold">카메라 조절</h2>
 
       <label className="block font-semibold">
         사용할 카메라
         <select
-          className={select}
+          className={field}
           disabled={devices.length === 0}
           value={activeDeviceId ?? settings.deviceId ?? ''}
           onChange={(event) => updateSettings({ deviceId: event.target.value })}
@@ -54,7 +54,7 @@ export function CameraControls() {
       <label className="block font-semibold">
         카메라 해상도
         <select
-          className={select}
+          className={field}
           value={settings.resolution}
           onChange={(event) => updateSettings({ resolution: event.target.value as CameraSettings['resolution'] })}
         >
@@ -68,7 +68,7 @@ export function CameraControls() {
         <legend className="font-semibold">인식 방식</legend>
         <div className="mt-1 grid grid-cols-3 gap-2">
           {inputSizes.map(({ value, label }) => (
-            <label key={value} className="cursor-pointer rounded-lg border border-[#7488a5] px-2 py-2.5 text-center has-checked:border-pad has-checked:bg-pad has-checked:font-bold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-pad">
+            <label key={value} className="cursor-pointer rounded-2xl border-2 border-edge px-2 py-2.5 text-center has-checked:border-pad has-checked:bg-pad has-checked:font-bold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-pad">
               <input
                 type="radio"
                 name="input-size"
@@ -98,7 +98,7 @@ export function CameraControls() {
       </label>
 
       {status === 'live' && (
-        <button onClick={stop} className="w-full rounded-lg border-2 border-ink px-5 py-2.5 font-bold hover:bg-ink hover:text-white">
+        <button onClick={stop} className={`w-full ${plainButton}`}>
           카메라 끄기
         </button>
       )}

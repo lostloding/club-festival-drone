@@ -2,13 +2,16 @@
 
 import { Camera, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { PadScene } from '@/components/pad/scene';
+import { zoneColors } from '@/components/pad/zones';
+import { markButton } from '@/components/ui';
 import { problems } from '@/lib/camera/errors';
 import { bounds } from '@/lib/board/landing';
 import { zonePoints } from '@/lib/board/types';
 import type { Box } from '@/lib/detector/types';
 import { useCamera, type Scene } from './camera-provider';
 
-const startButton = 'inline-flex items-center gap-2 rounded-lg bg-mark px-6 py-3 text-lg font-bold text-ink hover:bg-white';
+const startButton = `inline-flex items-center gap-2 px-7 py-3 text-lg ${markButton}`;
 
 function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mirror: boolean) {
   const ratio = window.devicePixelRatio || 1;
@@ -28,7 +31,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
   });
   // 밝은 바닥에서도 어두운 바닥에서도 보이게 어두운 선 위에 밝은 선을 겹친다.
   const outline = (path: Path2D, color: string) => {
-    context.strokeStyle = '#13233d';
+    context.strokeStyle = '#12173f';
     context.lineWidth = 6;
     context.stroke(path);
     context.strokeStyle = color;
@@ -47,12 +50,14 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
     if (zone >= 0) {
       const area = new Path2D(rings[zone]);
       if (zone > 0) area.addPath(rings[zone - 1]);
-      context.fillStyle = 'rgb(255 201 49 / 0.45)';
+      context.globalAlpha = 0.5;
+      context.fillStyle = zoneColors[zonePoints[zone]];
       context.fill(area, 'evenodd');
+      context.globalAlpha = 1;
     }
-    rings.forEach((ring) => {
-      context.strokeStyle = '#4be3a4';
-      context.lineWidth = 2;
+    rings.forEach((ring, index) => {
+      context.strokeStyle = zoneColors[zonePoints[index]];
+      context.lineWidth = 3;
       context.stroke(ring);
     });
 
@@ -62,7 +67,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
       const next = index ? bounds(board[index - 1]).top : bottom;
       const x = ((mirror ? 1 - (left + right) / 2 : (left + right) / 2)) * clientWidth;
       const y = ((top + next) / 2) * clientHeight;
-      context.strokeStyle = '#13233d';
+      context.strokeStyle = '#12173f';
       context.lineWidth = 5;
       context.lineJoin = 'round';
       context.strokeText(String(zonePoints[index]), x, y);
@@ -76,7 +81,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
     const { x, y, width, height } = place(detection);
     const frame = new Path2D();
     frame.rect(x, y, width, height);
-    outline(frame, '#ffc931');
+    outline(frame, '#ffd02e');
 
     if (detection.top) {
       const top = place(detection.top);
@@ -94,9 +99,9 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
     const labelWidth = context.measureText(text).width + 14;
     const labelX = Math.min(Math.max(0, x - 1.5), clientWidth - labelWidth);
     const labelY = y >= 26 ? y - 26 : y;
-    context.fillStyle = '#ffc931';
+    context.fillStyle = '#ffd02e';
     context.fillRect(labelX, labelY, labelWidth, 26);
-    context.fillStyle = '#13233d';
+    context.fillStyle = '#12173f';
     context.fillText(text, labelX + 7, labelY + 13.5);
   }
 }
@@ -117,7 +122,7 @@ export function CameraStage() {
   );
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-ink text-white" style={stream ? { aspectRatio: aspect } : undefined}>
+    <div className="relative on-dark overflow-hidden rounded-[2rem] bg-ink text-white" style={stream ? { aspectRatio: aspect } : undefined}>
       <video
         ref={video}
         autoPlay
@@ -131,13 +136,13 @@ export function CameraStage() {
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
 
       {stream && muted && (
-        <p role="alert" className="absolute inset-x-4 bottom-4 rounded-lg bg-stop px-4 py-3 font-semibold">
+        <p role="alert" className="absolute inset-x-4 bottom-4 rounded-2xl bg-stop px-4 py-3 font-semibold">
           카메라에서 영상이 오지 않아요. 카메라 덮개나 카메라 끄기 키를 확인해 주세요.
         </p>
       )}
 
       {!stream && (
-        <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 sm:aspect-video">
+        <div className="flex min-h-80 flex-col items-center justify-center px-6 py-8 sm:aspect-video">
           {status === 'starting' && (
             <p role="status" className="flex items-center gap-3 text-lg">
               <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -146,7 +151,8 @@ export function CameraStage() {
           )}
           {status === 'idle' && (
             <>
-              <p className="mb-6 max-w-md text-center text-lg">
+              <PadScene landed={10} className="w-56 sm:w-64" />
+              <p className="mt-4 mb-5 max-w-md text-center text-lg">
                 테이프 네 줄이 화면에 다 들어오게 카메라를 놓고 켜세요. 영상은 이 노트북 밖으로 나가지 않아요.
               </p>
               <button onClick={start} className={startButton}>

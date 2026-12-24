@@ -111,4 +111,4 @@ npx vercel deploy --prod
 
 ## 라이선스
 
-[AGPL-3.0](LICENSE). 드론 인식 모델은 [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)로 학습했습니다.
+[AGPL-3.0](LICENSE). 드론 인식 모델은 [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)로 학습했습니다. 제목 글꼴은 [Bagel Fat One](https://github.com/JAMO-TYPEFACE/BagelFat)(OFL-1.1)입니다.

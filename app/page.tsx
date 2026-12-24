@@ -2,7 +2,7 @@ import { PlayerApp } from '@/components/player/player-app';
 import { pushKey } from '@/lib/push/send';
 import { currentView } from '@/lib/queue/session';
 
-const link = 'rounded-lg px-2 py-1 text-sm font-semibold text-white underline underline-offset-4';
+const link = 'rounded-full px-2 py-1 text-sm font-semibold text-white underline underline-offset-4';
 
 export default async function Home() {
   return (
