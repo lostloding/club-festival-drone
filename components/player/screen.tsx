@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import { Backdrop, scenes, type SceneName } from '@/components/scene/backdrop';
+import { Backdrop, scenes, wideMedia, type SceneName } from '@/components/scene/backdrop';
 
 type Props = { scene: SceneName; wide?: boolean; children: ReactNode };
 
@@ -15,7 +15,7 @@ export function Screen({ scene, wide = false, children }: Props) {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', sky);
     const next = following[scene];
     const timer = next && setTimeout(() => {
-      new Image().src = matchMedia('(min-width: 64rem)').matches ? scenes[next].wide : scenes[next].phone;
+      new Image().src = matchMedia(wideMedia).matches ? scenes[next].wide : scenes[next].phone;
     }, 1500);
     return () => {
       clearTimeout(timer);

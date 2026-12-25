@@ -74,7 +74,7 @@ export function JoinForm({ open, waiting, rule, onView }: Props) {
       <div className="sheet taped p-6 pt-8">
         <h2 className="font-display text-4xl leading-tight">아직 접수 전이에요</h2>
         <p className="mt-2">접수가 열리면 이 화면이 저절로 바뀌어요.</p>
-        <button type="button" onClick={() => change('recover')} className={`mt-4 text-pad ${textButton}`}>이미 줄을 섰어요</button>
+        <button type="button" onClick={() => change('recover')} className={`mt-2 py-2.5 text-pad ${textButton}`}>이미 줄을 섰어요</button>
       </div>
     );
   }
@@ -113,7 +113,7 @@ export function JoinForm({ open, waiting, rule, onView }: Props) {
       )}
       {message && <p role="alert" className="font-semibold text-stop">{message}</p>}
       <button disabled={busy || !ready} className={`w-full px-5 py-3.5 text-xl ${padButton}`}>{busy ? '잠시만요' : joining ? '줄 서기' : '이어서 보기'}</button>
-      <button type="button" onClick={() => change(joining ? 'recover' : 'join')} className={`w-full py-1 text-pad ${textButton}`}>
+      <button type="button" onClick={() => change(joining ? 'recover' : 'join')} className={`w-full py-2.5 text-pad ${textButton}`}>
         {joining ? '이미 줄을 섰어요' : '처음이에요, 줄 서기'}
       </button>
     </form>

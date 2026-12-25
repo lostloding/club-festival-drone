@@ -22,9 +22,9 @@ export function Ended({ me, busy, act, notice }: ScreenProps) {
           </h1>
           <p className="over-art text-lg font-bold">착지 {result.landing}점, 장애물 {signed(result.obstacle)}점</p>
           {me.place && (
-            <p className="mt-4 flex w-fit items-center gap-4 rounded-md bg-mark px-4 py-2 text-ink">
+            <p className="mt-4 flex w-fit items-center gap-4 rounded-md bg-mark px-4 py-1 text-ink">
               <span className="font-display text-4xl leading-none">{me.place.people}명 중 {me.place.rank}등</span>
-              <a href="/ranking" className={textButton}>순위표 보기</a>
+              <a href="/ranking" className={`py-2.5 ${textButton}`}>순위표 보기</a>
             </p>
           )}
           <div className="flex flex-1 items-end justify-center pt-[max(2rem,8svh)] pb-6">

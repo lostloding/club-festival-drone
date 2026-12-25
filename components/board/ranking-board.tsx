@@ -5,6 +5,7 @@ import { useLive } from '@/components/live/use-live';
 import { Screen } from '@/components/player/screen';
 import { plain } from '@/lib/game/game';
 import type { BoardRow, BoardView } from '@/lib/people/board';
+import { useBoardAwake } from './use-board-awake';
 
 const paints: Record<number, string> = { 1: '#ffd257', 2: '#86c1f4', 3: '#ff9473' };
 
@@ -29,6 +30,7 @@ const says = { best: '가장 높은 점수로 정해요', last: '마지막 점�
 
 export function RankingBoard({ initial, children }: { initial: BoardView; children: ReactNode }) {
   const { view: { open, rows, people, by }, link } = useLive('/api/ranking', initial);
+  useBoardAwake();
   return (
     <Screen scene="fire" wide>
       <div className="grid flex-1 content-start gap-y-7 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:content-center lg:gap-x-14">

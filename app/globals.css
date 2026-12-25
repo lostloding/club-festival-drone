@@ -85,6 +85,8 @@
 }
 
 html {
+  /* 삼성 인터넷과 크롬의 다크 모드가 그림과 색을 뒤집지 않게 한다. */
+  color-scheme: only light;
   background: var(--color-sky);
   color: var(--color-ink);
 }

@@ -67,7 +67,10 @@ export function useLive<View extends { revision: number }>(url: string, initial:
       void check();
     };
     window.addEventListener('offline', cut);
+    // 뒤로 가기로 돌아온 화면은 실시간 연결이 끊긴 채로 다시 나타난다.
+    const restored = ({ persisted }: PageTransitionEvent) => persisted && back();
     window.addEventListener('online', back);
+    window.addEventListener('pageshow', restored);
     document.addEventListener('visibilitychange', back);
 
     return () => {
@@ -75,6 +78,7 @@ export function useLive<View extends { revision: number }>(url: string, initial:
       clearInterval(timer);
       window.removeEventListener('offline', cut);
       window.removeEventListener('online', back);
+      window.removeEventListener('pageshow', restored);
       document.removeEventListener('visibilitychange', back);
     };
   }, [accept, enabled, url]);

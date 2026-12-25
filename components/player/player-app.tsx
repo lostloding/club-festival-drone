@@ -127,7 +127,7 @@ export function PlayerApp({ initial, pushKey, children }: AppProps) {
       <Screen scene="day" wide>
         <div className="grid flex-1 content-start lg:grid-cols-[1.2fr_26rem] lg:content-center lg:gap-16">
           <div className="relative min-h-[max(27rem,54svh)] lg:min-h-[36rem]">
-            <h1 className="crayon -ml-1 font-display text-[min(18.5vw,7.5rem)] leading-[1.08]">드론을 띄워<br />가운데에 착지</h1>
+            <h1 className="crayon -ml-1 font-display text-[min(18.5vw,7.5rem,21svh)] leading-[1.08]">드론을 띄워<br />가운데에 착지</h1>
             <p className="mt-3 max-w-[19rem] text-lg leading-relaxed font-bold over-art lg:max-w-md lg:text-xl">
               차례가 되면 착지판에 내려놓으세요. 가운데에 가까울수록 점수가 높아요.
             </p>

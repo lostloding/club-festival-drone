@@ -21,7 +21,7 @@ export function Called({ view, me, busy, act, notice }: ScreenProps) {
       </p>
       {notice}
       <div className="flex flex-1 flex-col items-center justify-center py-5">
-        <div className="relative aspect-square w-full max-w-[min(21rem,46svh)]">
+        <div className="relative aspect-square w-full max-w-[min(21rem,46svh)] [@media(max-height:26rem)]:max-w-[34svh]">
           <span className="octagon absolute inset-0 bg-white" aria-hidden="true" />
           <TimeRing left={left / view.noShowMs} color="#17181d" track="#dde3ec" className="absolute inset-0" />
           <button onClick={() => void act('POST')} disabled={busy} className="start-button absolute inset-[11%] [container-type:inline-size] touch-manipulation text-white disabled:opacity-60">

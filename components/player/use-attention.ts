@@ -26,8 +26,16 @@ export function useAttention(status: PlayerStatus | null) {
       audio.current ??= new AudioContext();
       void audio.current.resume();
     };
+    // 아이폰은 화면을 껐다 켜면 소리가 멈춰 있어서 돌아올 때 다시 잇는다.
+    const resume = () => {
+      if (!document.hidden) void audio.current?.resume().catch(() => {});
+    };
     window.addEventListener('pointerup', prepare);
-    return () => window.removeEventListener('pointerup', prepare);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.removeEventListener('pointerup', prepare);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, []);
 
   useEffect(() => {

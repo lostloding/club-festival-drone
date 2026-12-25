@@ -9,7 +9,7 @@ import { usePush } from './use-push';
 const box = 'mt-4 border-t border-line pt-4 text-ink';
 const mainButton = `flex w-full items-center justify-center gap-2 px-5 py-3.5 text-xl ${markButton}`;
 
-const Stay = () => <p className="mt-1">이 화면을 켜 두면 차례가 됐을 때 소리와 색으로 알려 드려요.</p>;
+const Stay = () => <p className="mt-1">이 화면을 켜 두면 차례가 됐을 때 색과 소리로 알려 드려요. 무음 모드에서는 소리가 나지 않을 수 있어요.</p>;
 
 function Step({ picture, children }: { picture: ReactNode; children: ReactNode }) {
   return (
@@ -37,13 +37,13 @@ function IphoneGuide({ code }: { code: string }) {
     <section aria-labelledby="iphone" className={box}>
       <h2 id="iphone" className="font-display text-3xl">아이폰에서 알림 받기</h2>
       <ol className="mt-3 space-y-3">
-        <Step picture={<Share className="size-7" />}>아래쪽 <strong>공유</strong> 버튼을 눌러요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.</Step>
+        <Step picture={<Share className="size-7" />}><strong>공유</strong> 버튼을 눌러요. 화면 아래나 주소창 옆에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.</Step>
         <Step picture={<SquarePlus className="size-7" />}><strong>홈 화면에 추가</strong>를 눌러요.</Step>
         <Step picture={<img src="/icon-192.png" alt="" className="size-11 rounded-lg" />}>홈 화면에 생긴 <strong>드론 착지</strong> 아이콘으로 열어요.</Step>
         <Step picture={<span className="font-display text-2xl">{code}</span>}>학번과 복구 번호 <strong>{code}</strong>를 적으면 지금 순서가 그대로 나와요.</Step>
         <Step picture={<BellRing className="size-7" />}><strong>차례 알림 받기</strong>를 눌러요.</Step>
       </ol>
-      <button onClick={() => setOpen(false)} className={`mt-4 text-pad ${textButton}`}>접기</button>
+      <button onClick={() => setOpen(false)} className={`mt-2 py-2.5 text-pad ${textButton}`}>접기</button>
     </section>
   );
 }
@@ -73,8 +73,8 @@ export function NotifyCard({ pushKey, code, nearAhead }: { pushKey: string; code
 
   if (!device) return null;
   if (device.inApp) return <OutsideNotice code={code} />;
-  if (!usable && device.ios && !device.standalone) return <IphoneGuide code={code} />;
-  if (!usable) return <div className={box}><p className="font-bold">이 브라우저는 알림을 보낼 수 없어요.</p><Stay /></div>;
+  if (!usable && device.ios && !device.standalone && !device.tooOld) return <IphoneGuide code={code} />;
+  if (!usable) return <div className={box}><p className="font-bold">{device.tooOld ? '이 아이폰은 iOS 버전이 낮아 알림을 받을 수 없어요.' : '이 브라우저는 알림을 받을 수 없어요.'}</p><Stay /></div>;
   if (status === 'checking') return null;
   if (status === 'blocked') {
     return (

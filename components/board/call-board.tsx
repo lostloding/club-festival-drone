@@ -6,6 +6,7 @@ import { useLive } from '@/components/live/use-live';
 import { Screen } from '@/components/player/screen';
 import { Drone } from '@/components/scene/cutouts';
 import type { CallView } from '@/lib/queue/call-view';
+import { useBoardAwake } from './use-board-awake';
 
 function headline({ turn, open, paused, waiting }: CallView): [string, string] {
   if (turn?.status === 'called') return ['지금 차례', '드론 앞에 서서 폰에서 시작을 눌러 주세요.'];
@@ -17,6 +18,7 @@ function headline({ turn, open, paused, waiting }: CallView): [string, string] {
 
 export function CallBoard({ initial, children }: { initial: CallView; children: ReactNode }) {
   const { view, link } = useLive('/api/call', initial);
+  useBoardAwake();
   const { turn, next, waiting, now } = view;
   const [title, text] = headline(view);
   return (
