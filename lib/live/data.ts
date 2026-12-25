@@ -13,6 +13,7 @@ export function places(db: Firestore) {
   return {
     game: root.collection('live').doc('game'),
     queue: root.collection('live').doc('queue'),
+    people: root.collection('live').doc('people'),
     results: root.collection('results'),
     players: root.collection('players'),
     recovery: root.collection('recovery'),

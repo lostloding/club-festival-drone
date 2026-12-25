@@ -1,27 +1,24 @@
-import { zoneColors } from '@/components/pad/zones';
+import { ZoneBadge } from '@/components/scene/zone-badge';
 import type { LandingPoints } from '@/lib/board/types';
 import { plain, signed, total } from '@/lib/game/game';
 
-type Props = { landing: LandingPoints | null; obstacle: number; big?: boolean };
+type Props = { landing: LandingPoints | null; obstacle: number };
 
-export function ScoreBoard({ landing, obstacle, big = false }: Props) {
-  const part = 'flex items-center justify-between rounded-2xl px-5 py-3';
+export function ScoreBoard({ landing, obstacle }: Props) {
   return (
-    <>
-      <p className="text-center font-display" aria-live="polite">
-        <span className={`leading-none ${big ? 'text-[9rem]' : 'text-7xl'}`}>{plain(total({ landing, obstacle }))}</span>
-        <span className="ml-1 text-3xl">점</span>
+    <div className="flex items-center gap-4">
+      <p className="mr-auto font-display leading-none whitespace-nowrap" aria-live="polite">
+        <span className="text-8xl">{plain(total({ landing, obstacle }))}</span>
+        <span className="ml-1 text-4xl">점</span>
       </p>
-      <dl className={`grid grid-cols-2 gap-3 ${big ? 'mt-6' : 'mt-3'}`}>
-        <div className={part} style={landing === null ? { background: 'rgb(255 255 255 / 0.12)' } : { background: zoneColors[landing], color: '#12173f' }}>
-          <dt className="font-semibold">착지</dt>
-          <dd key={landing} className="pop font-display text-4xl leading-none">{landing ?? '-'}</dd>
-        </div>
-        <div className={part} style={{ background: 'rgb(255 255 255 / 0.12)' }}>
-          <dt className="font-semibold">장애물</dt>
-          <dd key={obstacle} className="pop font-display text-4xl leading-none">{signed(obstacle)}</dd>
-        </div>
+      <dl className="grid grid-cols-[auto_3rem] items-center gap-x-3 gap-y-1.5 text-right font-semibold">
+        <dt>착지</dt>
+        <dd key={`landing${landing}`} className="pop flex justify-center">
+          {landing === null ? <span className="font-display text-3xl leading-10">-</span> : <ZoneBadge points={landing} className="size-10 text-3xl" />}
+        </dd>
+        <dt>장애물</dt>
+        <dd key={`obstacle${obstacle}`} className="pop text-center font-display text-3xl leading-10">{signed(obstacle)}</dd>
       </dl>
-    </>
+    </div>
   );
 }

@@ -7,7 +7,11 @@ const CLOSE_MS = 280_000;
 
 type Send = (value: unknown) => void;
 
-export function liveStream(request: Request, onState: (state: State, send: Send) => void) {
+type Watch<T> = (onState: (state: T) => void, onError: () => void) => () => void;
+
+export function liveStream(request: Request, onState: (state: State, send: Send) => void): Response;
+export function liveStream<T>(request: Request, onState: (state: T, send: Send) => void, watch: Watch<T>): Response;
+export function liveStream(request: Request, onState: (state: State, send: Send) => void, watch: Watch<State> = watchState) {
   const encoder = new TextEncoder();
   let close = () => {};
   const stream = new ReadableStream<Uint8Array>({
@@ -29,7 +33,7 @@ export function liveStream(request: Request, onState: (state: State, send: Send)
       };
       timers.push(setInterval(() => write('event: ping\ndata: 1\n\n'), PING_MS), setTimeout(() => close(), CLOSE_MS));
       request.signal.addEventListener('abort', close);
-      unwatch = watchState((state) => onState(state, (value) => write(`data: ${JSON.stringify(value)}\n\n`)), close);
+      unwatch = watch((state) => onState(state, (value) => write(`data: ${JSON.stringify(value)}\n\n`)), close);
       if (closed) unwatch();
       if (request.signal.aborted) close();
     },

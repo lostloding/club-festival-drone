@@ -1,9 +1,11 @@
-import { ComingSoon } from '@/components/admin/coming-soon';
+import type { Metadata } from 'next';
+import { PeopleDesk } from '@/components/people/people-desk';
+import { requireAdmin } from '@/lib/auth';
+import { readPeople } from '@/lib/live/store';
 
-export default function Page() {
-  return (
-    <ComingSoon title="참가자" stage={4}>
-      학번과 이름으로 참가자를 찾고 기록을 관리하는 화면이에요.
-    </ComingSoon>
-  );
+export const metadata: Metadata = { title: '참가자' };
+
+export default async function PlayersPage() {
+  await requireAdmin();
+  return <PeopleDesk initial={await readPeople()} />;
 }

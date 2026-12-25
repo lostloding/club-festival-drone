@@ -6,7 +6,7 @@ import { CameraStage } from '@/components/camera/camera-stage';
 import { useCamera } from '@/components/camera/camera-provider';
 import type { LandingPoints } from '@/lib/board/types';
 import { LinkNotice } from '@/components/live/link-notice';
-import { ZoneBadge } from '@/components/pad/zone-badge';
+import { ZoneBadge } from '@/components/scene/zone-badge';
 import { markButton, panel, textButton } from '@/components/ui';
 import { plain, signed, total, type LandingBy, type Result } from '@/lib/game/game';
 import { LandingPicker } from './landing-picker';
@@ -28,7 +28,7 @@ function CameraVerdict({ chosen, chosenBy, onPick, onAuto }: VerdictProps) {
   const canPick = landing && landing.points !== chosen && (!auto || byJudge);
 
   return (
-    <div className="rounded-3xl bg-white px-5 py-3">
+    <div className="rounded-xl bg-white px-5 py-3">
       <div role="status" className="flex min-h-12 items-center gap-3">
         {landing && <ZoneBadge points={landing.points} />}
         <p className={`mr-auto ${landing ? 'text-xl font-extrabold' : ''}`}>{text}</p>
@@ -58,11 +58,11 @@ function Recent({ results }: { results: Result[] }) {
   if (!results.length) return null;
   return (
     <section aria-labelledby="recent" className={panel}>
-      <h2 id="recent" className="text-xl font-extrabold">지난 게임</h2>
+      <h2 id="recent" className="font-display text-3xl">지난 게임</h2>
       <ol className="mt-2 divide-y divide-line">
         {results.map((result) => (
           <li key={result.number} className="flex items-center gap-3 py-2.5">
-            <ZoneBadge points={result.landing} className="size-9 text-base" />
+            <ZoneBadge points={result.landing} className="size-9 text-xl" />
             <p className="mr-auto leading-snug">
               <strong className="font-bold">{result.player ? result.player.name : '연습'}</strong>
               <span className="block text-sm text-muted">{result.number}번째 게임, 장애물 {signed(result.obstacle)}</span>
@@ -80,7 +80,7 @@ export function ScoreDesk({ children }: { children: ReactNode }) {
   const { status } = useCamera();
   const pick = (points: LandingPoints) => void act({ type: 'landing', points: game.landing === points ? null : points, by: 'judge' });
 
-  const step = 'flex touch-manipulation items-center justify-center rounded-3xl font-display leading-none';
+  const step = 'flex touch-manipulation items-center justify-center font-display leading-none';
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[26rem_minmax(0,1fr)]">
@@ -89,7 +89,7 @@ export function ScoreDesk({ children }: { children: ReactNode }) {
         <div className={`${panel} max-sm:p-4`}>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-xl font-extrabold">{game.number}번째 게임</h1>
+              <h1 className="font-display text-3xl">{game.number}번째 게임</h1>
               <p className="text-muted">착지 {game.landing ?? '-'}, 장애물 {signed(game.obstacle)}</p>
             </div>
             <p className="font-display text-3xl leading-none whitespace-nowrap" aria-live="polite">
@@ -104,10 +104,10 @@ export function ScoreDesk({ children }: { children: ReactNode }) {
             </section>
             <section aria-labelledby="obstacle" className="flex flex-col">
               <h2 id="obstacle" className="mb-1 font-bold">장애물</h2>
-              <button aria-label="장애물 점수 1점 더하기" onClick={() => void act({ type: 'obstacle', delta: 1 })} className={`press flex-[1.7] bg-pad text-5xl text-white [--edge:var(--color-pad-deep)] hover:bg-[#3d50ee] ${step}`}>
+              <button aria-label="장애물 점수 1점 더하기" onClick={() => void act({ type: 'obstacle', delta: 1 })} className={`swatch flex-[1.7] text-6xl text-white [--swatch:var(--color-pad)] ${step}`}>
                 +1
               </button>
-              <button aria-label="장애물 점수 1점 빼기" onClick={() => void act({ type: 'obstacle', delta: -1 })} className={`press mt-3.5 mb-1.5 flex-1 bg-sky text-4xl [--edge:var(--color-line)] hover:bg-haze ${step}`}>
+              <button aria-label="장애물 점수 1점 빼기" onClick={() => void act({ type: 'obstacle', delta: -1 })} className={`swatch mt-3 flex-1 text-5xl [--swatch:#c3dcf3] ${step}`}>
                 −1
               </button>
             </section>
@@ -117,7 +117,7 @@ export function ScoreDesk({ children }: { children: ReactNode }) {
           </p>
 
           <div className="sticky bottom-0 mt-1 bg-white pb-[max(0.4rem,env(safe-area-inset-bottom))]">
-            <button onClick={() => void act({ type: 'finish' })} disabled={game.landing === null || sending} className={`w-full px-4 py-3 text-lg ${markButton} disabled:bg-sky disabled:opacity-100`}>
+            <button onClick={() => void act({ type: 'finish' })} disabled={game.landing === null || sending} className={`w-full px-4 py-3 text-lg ${markButton} disabled:opacity-100 disabled:[--swatch:var(--color-sky)]`}>
               {game.landing === null ? '착지한 자리를 골라 주세요' : '점수 확정하고 다음 게임'}
             </button>
           </div>

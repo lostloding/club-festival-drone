@@ -22,6 +22,8 @@ function playGame(draft: Draft, action: GameAction): string | null {
     draft.results.push({ ...next.result, finishedAt: draft.at });
     if (turn) {
       draft.player(turn.id, { status: 'done', result: { landing, obstacle } });
+      const played = { landing, obstacle, game: next.result.number, at: draft.at, player: turn.id };
+      draft.person(turn, (person) => ({ ...person, status: 'done', scores: [...person.scores, played] }));
       draft.queue = { ...queue, turn: null };
     }
   }

@@ -1,7 +1,9 @@
 import type { LandingPoints } from '../board/types';
 import type { State } from '../live/store';
+import type { Place } from '../people/board';
 import type { Subscription } from '../push/subscription';
-import type { PlayerStatus, Score } from './queue';
+import { missMeans, type PlayerStatus, type Score } from './queue';
+import type { Rules } from './rules';
 
 export type Player = {
   number: string;
@@ -12,6 +14,8 @@ export type Player = {
   noShows: number;
   result: Score | null;
   createdAt: number;
+  // 이 폰이 순서를 기억하는 마지막 시각
+  keepUntil?: number;
   // 알림을 켠 폰들
   push?: Subscription[];
 };
@@ -22,6 +26,10 @@ export type Me = {
   name: string;
   code: string;
   noShows: number;
+  // 또 놓치면 맨 뒤로 가는지, 줄에서 빠지는지, 다시 설 수도 없는지
+  miss: ReturnType<typeof missMeans>;
+  // 노쇼가 쌓여 더는 줄을 설 수 없다.
+  barred: boolean;
   // 지금 하는 사람까지 넣은 앞사람 수
   ahead: number;
   // 부르는 중이면 시작해야 하는 시각, 게임을 시작했으면 끝나는 시각
@@ -30,29 +38,35 @@ export type Me = {
   // 게임하는 동안 바뀌고 있는 점수. 심판이 확정한 점수는 result에 있다.
   live: { landing: LandingPoints | null; obstacle: number } | null;
   result: Score | null;
+  place: Place | null;
 };
 
-export type PlayerView = { revision: number; now: number; open: boolean; waiting: number; nearAhead: number; noShowMs: number; noShowLimit: number; me: Me | null };
+export type PlayerView = {
+  revision: number; now: number; open: boolean; paused: boolean; waiting: number; rankOpen: boolean; me: Me | null;
+} & Pick<Rules, 'nearAhead' | 'noShowMs' | 'numberDigits' | 'gradeFirst'>;
 
 export const isActive = (status: PlayerStatus) => status === 'waiting' || status === 'called' || status === 'playing' || status === 'scoring';
 
-export function playerView({ game, queue }: State, id: string | null, player: Player | null, now: number): PlayerView {
+export function playerView({ game, queue }: State, id: string | null, player: Player | null, now: number, place: Place | null = null): PlayerView {
   const { turn, waiting, rules } = queue;
   const shared = {
     // 둘 다 늘기만 하므로 더해도 새 내용일수록 크다.
-    revision: queue.revision + game.revision, now, open: queue.open, waiting: waiting.length + (turn ? 1 : 0),
-    nearAhead: rules.nearAhead, noShowMs: rules.noShowMs, noShowLimit: rules.noShowLimit,
+    revision: queue.revision + game.revision, now, open: queue.open, paused: queue.paused, waiting: waiting.length + (turn ? 1 : 0),
+    nearAhead: rules.nearAhead, noShowMs: rules.noShowMs, numberDigits: rules.numberDigits, gradeFirst: rules.gradeFirst, rankOpen: rules.rankOpen,
   };
   if (!player) return { ...shared, me: null };
   const { number, name, code, result } = player;
-  const me = { number, name, code, result, ahead: 0, deadline: null, goAt: null, live: null };
+  const miss = (noShows: number) => ({ noShows, miss: missMeans(rules, noShows), barred: noShows >= rules.noShowLimit });
+  // 운영진이 고친 이름은 줄에 먼저 반영된다.
+  const who = (entry: { number: string; name: string }) => ({ number: entry.number, name: entry.name });
+  const me = { number, name, code, result, ahead: 0, deadline: null, goAt: null, live: null, place };
   if (turn?.id === id) {
     const live = turn.status === 'called' ? null : { landing: game.landing, obstacle: game.obstacle };
-    return { ...shared, me: { ...me, status: turn.status, noShows: turn.noShows, deadline: turn.deadline, goAt: turn.goAt, live } };
+    return { ...shared, me: { ...me, ...who(turn), status: turn.status, ...miss(turn.noShows), deadline: turn.deadline, goAt: turn.goAt, live } };
   }
   const index = waiting.findIndex((entry) => entry.id === id);
-  if (index >= 0) return { ...shared, me: { ...me, status: 'waiting', noShows: waiting[index].noShows, ahead: index + (turn ? 1 : 0) } };
-  return { ...shared, me: { ...me, status: isActive(player.status) ? 'cancelled' : player.status, noShows: player.noShows } };
+  if (index >= 0) return { ...shared, me: { ...me, ...who(waiting[index]), status: 'waiting', ...miss(waiting[index].noShows), ahead: index + (turn ? 1 : 0) } };
+  return { ...shared, me: { ...me, status: isActive(player.status) ? 'cancelled' : player.status, ...miss(player.noShows) } };
 }
 
 export function readPerson(body: unknown): { number: string; name: string } | null {

@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmButton } from '@/components/live/confirm-button';
 import { useLive } from '@/components/live/use-live';
-import { PadScene } from '@/components/pad/scene';
+import { Drone } from '@/components/scene/cutouts';
 import { textButton } from '@/components/ui';
 import { isActive, type Me, type PlayerView } from '@/lib/queue/player';
 import { Called } from './called';
@@ -21,42 +21,55 @@ export type ScreenProps = { view: PlayerView; me: Me; busy: boolean; act: Act; n
 
 function Ticket({ me }: { me: Me }) {
   return (
-    <div className="ticket flex rounded-3xl bg-white text-ink">
-      <div className="min-w-0 flex-1 px-5 py-4">
+    <div className="ticket flex bg-mark text-ink">
+      <div className="min-w-0 flex-1 px-4 py-3">
         <p className="text-xl leading-snug font-extrabold">{me.name}</p>
         <p className="tabular-nums">{me.number}</p>
-        <p className="mt-1 text-sm text-muted">다른 폰에서 볼 때 써요</p>
       </div>
-      <div className="flex w-[9.5rem] shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-line">
+      <div className="flex w-36 shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-ink/40 py-2">
         <p className="text-sm font-semibold">복구 번호</p>
-        <p className="font-display text-[2.6rem] leading-tight tracking-wider">{me.code}</p>
+        <p className="font-display text-[2.6rem] leading-none tracking-wider">{me.code}</p>
       </div>
     </div>
   );
 }
 
+// 앞사람이 줄수록 드론이 가까이 내려온다.
+const flights = [
+  { top: '34%', left: '46%', width: '11.5rem' },
+  { top: '30%', left: '48%', width: '9.5rem' },
+  { top: '22%', left: '52%', width: '8rem' },
+  { top: '10%', left: '56%', width: '6.5rem' },
+];
+const flight = (ahead: number) => flights[ahead <= 1 ? 0 : ahead <= 3 ? 1 : ahead <= 8 ? 2 : 3];
+
 function Waiting({ view, me, busy, act, notice, pushKey }: ScreenProps) {
   return (
-    <Screen color="#2b3fe0" dark>
-      <p className="text-lg">{me.name}님, 줄을 섰어요.</p>
-      <h1 className="font-display text-[5.25rem] leading-[1.1]" aria-live="polite">앞에 {me.ahead}명</h1>
-      <p className="mt-1 text-lg">
-        {me.ahead <= 1 ? '지금 하는 사람이 끝나면 바로 차례예요. 드론 앞으로 와 주세요.' : '창을 닫아도 순서는 그대로예요.'}
-      </p>
-      {me.noShows > 0 && (
-        <p className="mt-4 rounded-2xl bg-mark px-4 py-3 font-semibold text-ink">
-          시간 안에 시작하지 않아서 맨 뒤로 갔어요. {view.noShowLimit - me.noShows <= 1 ? '한 번 더 놓치면 줄에서 빠져요.' : ''}
+    <Screen scene="day">
+      <p className="text-lg font-bold">{me.name}님, 줄을 섰어요</p>
+      <h1 className="crayon -ml-1 font-display text-[min(27vw,7.5rem)] leading-[1.05]" aria-live="polite">{me.ahead ? `앞에 ${me.ahead}명` : '다음 차례'}</h1>
+      <div className="relative min-h-[max(17rem,40svh)] flex-1" aria-hidden="true">
+        <div className="absolute transition-all duration-1000 ease-out" style={flight(me.ahead)}><Drone className="hover-drone w-full" /></div>
+      </div>
+      <div className="sheet taped px-5 pt-6 pb-4">
+        <p className="text-lg leading-snug font-semibold">
+          {view.paused ? '게임을 잠시 쉬고 있어요. 순서는 그대로이고, 다시 시작하면 알려 드려요.' : me.ahead <= 1 ? '지금 하는 사람이 끝나면 바로 차례예요. 드론 앞으로 와 주세요.' : '창을 닫아도 순서는 그대로예요.'}
         </p>
-      )}
-      {notice}
-      <PadScene ahead={me.ahead} className="mx-auto my-auto w-full max-w-[46dvh]" />
-      <NotifyCard pushKey={pushKey} code={me.code} nearAhead={view.nearAhead} />
-      <div className="mt-5"><Ticket me={me} /></div>
-      <div className="mt-3 text-center">
-        <ConfirmButton
-          label="줄에서 빠지기" question="순서와 내 정보가 지워져요." yes="빠지기" disabled={busy} onConfirm={() => void act('DELETE')}
-          className={`px-4 py-2 ${textButton}`}
-        />
+        {me.noShows > 0 && (
+          <p className="mt-2 font-semibold text-stop">
+            차례를 놓친 적이 {me.noShows}번 있어요.{me.miss === 'out' && ' 또 놓치면 줄에서 빠져요.'}{me.miss === 'ban' && ' 또 놓치면 줄에서 빠지고 다시 설 수 없어요.'}
+          </p>
+        )}
+        {notice}
+        <NotifyCard pushKey={pushKey} code={me.code} nearAhead={view.nearAhead} />
+        <div className="mt-4"><Ticket me={me} /></div>
+        <p className="mt-2 text-sm text-muted">다른 폰에서 내 순서를 볼 때 복구 번호를 써요.</p>
+        <div className="mt-1 text-center">
+          <ConfirmButton
+            label="줄에서 빠지기" question="순서가 사라져요." yes="빠지기" disabled={busy} onConfirm={() => void act('DELETE')}
+            className={`px-4 py-2 ${textButton}`}
+          />
+        </div>
       </div>
     </Screen>
   );
@@ -111,15 +124,17 @@ export function PlayerApp({ initial, pushKey, children }: AppProps) {
 
   if (!me) {
     return (
-      <Screen color="#2b3fe0" dark wide>
-        <div className="grid flex-1 content-start lg:grid-cols-[1.15fr_1fr] lg:content-center lg:items-center lg:gap-14">
-          <div>
-            <h1 className="font-display text-[clamp(3rem,14vw,5rem)] leading-[1.12]">드론을 띄워<br />가운데에 착지</h1>
-            <p className="mt-3 max-w-md text-lg">차례가 되면 드론을 조종해 착지판에 내려놓으세요. 가운데에 가까울수록 점수가 높아요.</p>
-            <PadScene className="-mx-3 -mt-3 -mb-7 sm:mx-auto sm:max-w-md lg:mx-0 lg:mt-0 lg:mb-0 lg:max-w-[25rem]" />
+      <Screen scene="day" wide>
+        <div className="grid flex-1 content-start lg:grid-cols-[1.2fr_26rem] lg:content-center lg:gap-16">
+          <div className="relative min-h-[max(27rem,54svh)] lg:min-h-[36rem]">
+            <h1 className="crayon -ml-1 font-display text-[min(18.5vw,7.5rem)] leading-[1.08]">드론을 띄워<br />가운데에 착지</h1>
+            <p className="mt-3 max-w-[19rem] text-lg leading-relaxed font-bold over-art lg:max-w-md lg:text-xl">
+              차례가 되면 착지판에 내려놓으세요. 가운데에 가까울수록 점수가 높아요.
+            </p>
+            <Drone className="hover-drone absolute right-2 bottom-[8%] w-36 sm:right-[12%] sm:w-52 lg:right-[4%] lg:bottom-0 lg:w-60" />
           </div>
-          <div className="relative">
-            <JoinForm open={open} waiting={view.waiting} onView={show} />
+          <div className="relative lg:self-center">
+            <JoinForm open={open} waiting={view.waiting} rule={view} onView={show} />
             <OutsideNotice />
           </div>
         </div>
@@ -131,9 +146,9 @@ export function PlayerApp({ initial, pushKey, children }: AppProps) {
   const notice = (
     <>
       {link === 'off' && isInLine(view) && (
-        <p role="alert" className="mt-4 rounded-2xl bg-stop px-4 py-3 font-semibold text-white">인터넷이 끊겨서 지금 순서가 아닐 수 있어요. 다시 연결하고 있어요.</p>
+        <p role="alert" className="mt-3 rounded-md bg-stop px-4 py-3 font-semibold text-white">인터넷이 끊겨서 지금 순서가 아닐 수 있어요. 다시 연결하고 있어요.</p>
       )}
-      {message && <p role="alert" className="mt-4 rounded-2xl bg-stop px-4 py-3 font-semibold text-white">{message}</p>}
+      {message && <p role="alert" className="mt-3 rounded-md bg-stop px-4 py-3 font-semibold text-white">{message}</p>}
     </>
   );
   const props = { view, me, busy, act, notice, pushKey };

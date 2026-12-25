@@ -2,8 +2,8 @@
 
 import { Camera, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { PadScene } from '@/components/pad/scene';
-import { zoneColors } from '@/components/pad/zones';
+import { Drone } from '@/components/scene/cutouts';
+import { zoneColors } from '@/components/scene/zones';
 import { markButton } from '@/components/ui';
 import { problems } from '@/lib/camera/errors';
 import { bounds } from '@/lib/board/landing';
@@ -31,7 +31,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
   });
   // 밝은 바닥에서도 어두운 바닥에서도 보이게 어두운 선 위에 밝은 선을 겹친다.
   const outline = (path: Path2D, color: string) => {
-    context.strokeStyle = '#12173f';
+    context.strokeStyle = '#1b2450';
     context.lineWidth = 6;
     context.stroke(path);
     context.strokeStyle = color;
@@ -67,7 +67,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
       const next = index ? bounds(board[index - 1]).top : bottom;
       const x = ((mirror ? 1 - (left + right) / 2 : (left + right) / 2)) * clientWidth;
       const y = ((top + next) / 2) * clientHeight;
-      context.strokeStyle = '#12173f';
+      context.strokeStyle = '#1b2450';
       context.lineWidth = 5;
       context.lineJoin = 'round';
       context.strokeText(String(zonePoints[index]), x, y);
@@ -81,7 +81,7 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
     const { x, y, width, height } = place(detection);
     const frame = new Path2D();
     frame.rect(x, y, width, height);
-    outline(frame, '#ffd02e');
+    outline(frame, '#ffd257');
 
     if (detection.top) {
       const top = place(detection.top);
@@ -99,9 +99,9 @@ function draw(canvas: HTMLCanvasElement, { detections, board, here }: Scene, mir
     const labelWidth = context.measureText(text).width + 14;
     const labelX = Math.min(Math.max(0, x - 1.5), clientWidth - labelWidth);
     const labelY = y >= 26 ? y - 26 : y;
-    context.fillStyle = '#ffd02e';
+    context.fillStyle = '#ffd257';
     context.fillRect(labelX, labelY, labelWidth, 26);
-    context.fillStyle = '#12173f';
+    context.fillStyle = '#1b2450';
     context.fillText(text, labelX + 7, labelY + 13.5);
   }
 }
@@ -122,7 +122,7 @@ export function CameraStage() {
   );
 
   return (
-    <div className="relative on-dark overflow-hidden rounded-[2rem] bg-ink text-white" style={stream ? { aspectRatio: aspect } : undefined}>
+    <div className="relative on-dark overflow-hidden rounded-xl bg-ink text-white" style={stream ? { aspectRatio: aspect } : undefined}>
       <video
         ref={video}
         autoPlay
@@ -136,7 +136,7 @@ export function CameraStage() {
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
 
       {stream && muted && (
-        <p role="alert" className="absolute inset-x-4 bottom-4 rounded-2xl bg-stop px-4 py-3 font-semibold">
+        <p role="alert" className="absolute inset-x-4 bottom-4 rounded-lg bg-stop px-4 py-3 font-semibold">
           카메라에서 영상이 오지 않아요. 카메라 덮개나 카메라 끄기 키를 확인해 주세요.
         </p>
       )}
@@ -151,7 +151,7 @@ export function CameraStage() {
           )}
           {status === 'idle' && (
             <>
-              <PadScene landed={10} className="w-56 sm:w-64" />
+              <Drone className="w-36 sm:w-44" />
               <p className="mt-4 mb-5 max-w-md text-center text-lg">
                 테이프 네 줄이 화면에 다 들어오게 카메라를 놓고 켜세요. 영상은 이 노트북 밖으로 나가지 않아요.
               </p>

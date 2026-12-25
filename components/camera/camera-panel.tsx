@@ -11,7 +11,7 @@ function BoardNotice() {
   const { board, modelStatus } = useCamera();
   if (board || modelStatus !== 'ready') return null;
   return (
-    <p role="status" className="rounded-3xl bg-mark px-5 py-3">
+    <p role="status" className="rounded-xl bg-mark px-5 py-3">
       <strong>착지판을 찾고 있어요.</strong> 테이프 네 줄이 화면에 다 들어오게 맞추고, 판 위의 드론은 잠깐 치워 주세요.
     </p>
   );
@@ -55,9 +55,9 @@ export function CameraPanel() {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-4">
         {pausedSeconds > 0 && live && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-mark px-5 py-3">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mark px-5 py-3">
             <p>이 탭이 가려져 있던 {pausedSeconds}초 동안 인식이 느려지거나 멈췄어요.</p>
-            <button onClick={dismissPaused} className="rounded-full bg-ink px-4 py-1.5 font-semibold text-white">닫기</button>
+            <button onClick={dismissPaused} className="rounded-lg bg-ink px-4 py-1.5 font-semibold text-white">닫기</button>
           </div>
         )}
         <CameraStage />

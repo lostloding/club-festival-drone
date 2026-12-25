@@ -1,9 +1,10 @@
 import type { Player } from './player';
-import type { Queue, Score } from './queue';
+import { missMeans, type Queue, type Score } from './queue';
 
-// on: 알림을 켠 직후 확인용, near: 곧 차례, called: 내 차례, hurry: 노쇼 1분 전, late: 노쇼로 맨 뒤로, out: 노쇼로 빠짐, result: 점수
+// on: 알림을 켠 직후 확인용, near: 곧 차례, called: 내 차례, hurry: 노쇼 1분 전, late: 노쇼로 맨 뒤로(last면 다음 노쇼 때 빠진다), out: 노쇼로 빠짐, result: 점수
 export type Notice =
-  | { id: string; kind: 'on' | 'called' | 'hurry' | 'late' | 'out' }
+  | { id: string; kind: 'on' | 'called' | 'hurry' | 'out' }
+  | { id: string; kind: 'late'; last: boolean }
   | { id: string; kind: 'near'; ahead: number }
   | { id: string; kind: 'result'; score: Score };
 
@@ -19,7 +20,7 @@ export function noticesFor(before: Queue, after: Queue, players: Map<string, Par
   waiting.forEach(({ id, noShows }, index) => {
     const was = old.get(id);
     const ahead = index + (turn ? 1 : 0);
-    if (was && noShows > was.entry.noShows) notices.push({ id, kind: 'late' });
+    if (was && noShows > was.entry.noShows) notices.push({ id, kind: 'late', last: missMeans(rules, noShows) !== 'back' });
     else if (was && was.ahead > rules.nearAhead && ahead <= rules.nearAhead) notices.push({ id, kind: 'near', ahead });
   });
   players.forEach((data, id) => {

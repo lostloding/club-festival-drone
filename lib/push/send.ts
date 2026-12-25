@@ -30,7 +30,7 @@ function message(notice: Notice): { title: string; body: string; ttl: number } {
     case 'hurry':
       return { title: '1분 남았어요', body: '지금 시작을 누르지 않으면 다음 사람에게 넘어가요.', ttl: 60 };
     case 'late':
-      return { title: '맨 뒤로 갔어요', body: '시간 안에 시작하지 않았어요. 한 번 더 놓치면 줄에서 빠져요.', ttl: 600 };
+      return { title: '맨 뒤로 갔어요', body: `시간 안에 시작하지 않았어요.${notice.last ? ' 한 번 더 놓치면 줄에서 빠져요.' : ''}`, ttl: 600 };
     case 'out':
       return { title: '줄에서 빠졌어요', body: '시간 안에 시작하지 않아 다음 사람에게 넘어갔어요.', ttl: 600 };
     case 'result': {

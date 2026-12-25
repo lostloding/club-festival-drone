@@ -1,9 +1,10 @@
-import { ComingSoon } from '@/components/admin/coming-soon';
+import type { Metadata } from 'next';
+import { SettingsDesk } from '@/components/settings/settings-desk';
+import { requireAdmin } from '@/lib/auth';
 
-export default function Page() {
-  return (
-    <ComingSoon title="설정" stage={4}>
-      노쇼 제한 시간, 게임 시간, 중복 참가 규칙을 바꾸는 화면이에요.
-    </ComingSoon>
-  );
+export const metadata: Metadata = { title: '설정' };
+
+export default async function SettingsPage() {
+  await requireAdmin();
+  return <SettingsDesk />;
 }

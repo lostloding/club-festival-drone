@@ -1,9 +1,11 @@
-import { ComingSoon } from '@/components/admin/coming-soon';
+import type { Metadata } from 'next';
+import { RankingDesk } from '@/components/people/ranking-desk';
+import { requireAdmin } from '@/lib/auth';
+import { readPeople } from '@/lib/live/store';
 
-export default function Page() {
-  return (
-    <ComingSoon title="순위" stage={4}>
-      확정된 점수로 순위를 보여 주는 화면이에요.
-    </ComingSoon>
-  );
+export const metadata: Metadata = { title: '순위' };
+
+export default async function RankingPage() {
+  await requireAdmin();
+  return <RankingDesk initial={await readPeople()} />;
 }

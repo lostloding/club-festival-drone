@@ -1,4 +1,5 @@
 import type { LandingPoints } from '../board/types';
+import { defaultRules, type Rules } from './rules';
 
 export type Entry = { id: string; number: string; name: string; noShows: number; push?: boolean };
 
@@ -6,21 +7,22 @@ export type Entry = { id: string; number: string; name: string; noShows: number;
 // deadline은 부르는 중이면 노쇼가 되는 시각, 시작한 뒤에는 게임이 끝나는 시각. goAt은 카운트다운이 끝나는 시각.
 export type Turn = Entry & { status: 'called' | 'playing' | 'scoring'; calledAt: number; deadline: number; goAt: number | null };
 
-export type Rules = { noShowMs: number; noShowLimit: number; maxWaiting: number; countdownMs: number; gameMs: number; nearAhead: number };
-
-export type Queue = { open: boolean; turn: Turn | null; waiting: Entry[]; rules: Rules; revision: number };
+// paused면 다음 사람을 부르지 않는다. 하던 게임은 끝까지 한다.
+export type Queue = { open: boolean; paused: boolean; turn: Turn | null; waiting: Entry[]; rules: Rules; revision: number };
 
 export type PlayerStatus = 'waiting' | 'called' | 'playing' | 'scoring' | 'done' | 'noShow' | 'cancelled';
 export type Score = { landing: LandingPoints; obstacle: number };
-export type Change = { id: string; status: PlayerStatus; noShows: number };
+// late는 방금 노쇼가 된 사람
+export type Change = { id: string; number: string; name: string; status: PlayerStatus; noShows: number; late: boolean };
 export type Step = { queue: Queue; changes: Change[] };
 
-export const defaultRules: Rules = { noShowMs: 180_000, noShowLimit: 2, maxWaiting: 100, countdownMs: 3000, gameMs: 60_000, nearAhead: 2 };
-
-export const newQueue: Queue = { open: false, turn: null, waiting: [], rules: defaultRules, revision: 0 };
+export const newQueue: Queue = { open: false, paused: false, turn: null, waiting: [], rules: defaultRules, revision: 0 };
 
 const entry = ({ id, number, name, noShows, push = false }: Entry): Entry => ({ id, number, name, noShows, push });
-const change = ({ id, noShows }: Entry, status: PlayerStatus): Change => ({ id, status, noShows });
+const change = ({ id, number, name, noShows }: Entry, status: PlayerStatus, late = false): Change => ({ id, number, name, status, noShows, late });
+
+// 다음에 또 놓치면 어떻게 되는지
+export const missMeans = (rules: Rules, noShows: number): 'back' | 'out' | 'ban' => (noShows + 1 >= rules.noShowLimit ? 'ban' : rules.noShowTo);
 
 function call(queue: Queue, next: Entry, at: number): Step {
   const turn: Turn = { ...entry(next), status: 'called', calledAt: at, deadline: at + queue.rules.noShowMs, goAt: null };
@@ -37,13 +39,13 @@ export function settle(queue: Queue, now: number): Step {
     if (turn?.status === 'called' && turn.deadline <= now) {
       at = turn.deadline;
       const late = { ...entry(turn), noShows: turn.noShows + 1 };
-      const out = late.noShows >= rules.noShowLimit;
-      changes.push(change(late, out ? 'noShow' : 'waiting'));
+      const out = missMeans(rules, turn.noShows) !== 'back';
+      changes.push(change(late, out ? 'noShow' : 'waiting', true));
       queue = { ...queue, turn: null, waiting: out ? waiting : [...waiting, late] };
     } else if (turn?.status === 'playing' && turn.deadline <= now) {
       changes.push(change(turn, 'scoring'));
       queue = { ...queue, turn: { ...turn, status: 'scoring' } };
-    } else if (!turn && waiting.length) {
+    } else if (!turn && waiting.length && !queue.paused) {
       const step = call(queue, waiting[0], at);
       changes.push(...step.changes);
       queue = step.queue;
@@ -58,11 +60,10 @@ export const isInLine = (queue: Queue, number: string) =>
 
 export type JoinProblem = 'closed' | 'full' | 'duplicate';
 
-export function join(queue: Queue, person: Omit<Entry, 'noShows'>): Step | JoinProblem {
-  if (isInLine(queue, person.number)) return 'duplicate';
+export function join(queue: Queue, next: Entry): Step | JoinProblem {
+  if (isInLine(queue, next.number)) return 'duplicate';
   if (!queue.open) return 'closed';
   if (queue.waiting.length >= queue.rules.maxWaiting) return 'full';
-  const next = { ...person, noShows: 0 };
   return { queue: { ...queue, waiting: [...queue.waiting, next] }, changes: [change(next, 'waiting')] };
 }
 
@@ -123,21 +124,36 @@ export function move(queue: Queue, id: string, by: 1 | -1): Step | null {
 export function callNow(queue: Queue, id: string, at: number): Step | null {
   const next = queue.waiting.find((waiting) => waiting.id === id);
   if (!next) return null;
-  const { turn } = queue;
+  const { turn, paused } = queue;
+  if (paused && !turn) return null;
   const others = queue.waiting.filter((waiting) => waiting !== next);
   if (turn && turn.status !== 'called') return { queue: { ...queue, waiting: [next, ...others] }, changes: [] };
   const step = call({ ...queue, waiting: turn ? [entry(turn), ...others] : others }, next, at);
   return turn ? { ...step, changes: [change(turn, 'waiting'), ...step.changes] } : step;
 }
 
+// 멈추면 아직 시작하지 않은 사람은 맨 앞으로 돌아가고, 다시 열 때 시간을 새로 준다.
+export function pause(queue: Queue, paused: boolean): Step {
+  const { turn, waiting } = queue;
+  if (!paused || turn?.status !== 'called') return { queue: { ...queue, paused }, changes: [] };
+  return { queue: { ...queue, paused, turn: null, waiting: [entry(turn), ...waiting] }, changes: [change(turn, 'waiting')] };
+}
+
+export function rename(queue: Queue, id: string, who: { number: string; name: string }): Queue {
+  const update = <T extends Entry>(entry: T): T => (entry.id === id ? { ...entry, ...who } : entry);
+  return { ...queue, turn: queue.turn && update(queue.turn), waiting: queue.waiting.map(update) };
+}
+
 export type QueueAction =
   | { type: 'open'; open: boolean }
+  | { type: 'pause'; paused: boolean }
   | { type: 'move'; id: string; by: 1 | -1 }
   | { type: 'call' | 'skip' | 'start' | 'end' | 'remove' | 'notify'; id: string };
 
 export function readQueueAction(body: unknown): QueueAction | null {
-  const action = body as Partial<Record<'type' | 'open' | 'id' | 'by', unknown>> | null;
+  const action = body as Partial<Record<'type' | 'open' | 'paused' | 'id' | 'by', unknown>> | null;
   if (action?.type === 'open' && typeof action.open === 'boolean') return { type: 'open', open: action.open };
+  if (action?.type === 'pause' && typeof action.paused === 'boolean') return { type: 'pause', paused: action.paused };
   if (typeof action?.id !== 'string') return null;
   const { type, id, by } = action;
   if (type === 'move' && (by === 1 || by === -1)) return { type, id: id as string, by };

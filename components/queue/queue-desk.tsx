@@ -9,12 +9,12 @@ import { LinkNotice } from '@/components/live/link-notice';
 import { inkButton, markButton, padButton, pageTitle, panel, plainButton } from '@/components/ui';
 import type { Entry, Queue, QueueAction } from '@/lib/queue/queue';
 
-const iconButton = 'flex size-10 touch-manipulation items-center justify-center rounded-full bg-white ring-1 ring-edge ring-inset hover:bg-ink hover:text-white hover:ring-ink disabled:bg-transparent disabled:text-line disabled:ring-line';
+const iconButton = 'flex size-10 touch-manipulation items-center justify-center rounded-lg bg-white ring-1 ring-edge ring-inset hover:bg-haze hover:ring-ink disabled:bg-transparent disabled:text-line disabled:ring-line';
 
 type RowProps = { queue: Queue; busy: boolean; act: (action: QueueAction) => Promise<void> };
 
 function NoShows({ count }: { count: number }) {
-  return count ? <span className="rounded-full bg-stop px-2.5 py-0.5 text-sm font-semibold text-white">노쇼 {count}번</span> : null;
+  return count ? <span className="rounded-md bg-stop px-2 py-0.5 text-sm font-semibold text-white">노쇼 {count}번</span> : null;
 }
 
 function NotifyButton({ entry, busy, act }: { entry: Entry; busy: boolean; act: RowProps['act'] }) {
@@ -28,15 +28,18 @@ function NotifyButton({ entry, busy, act }: { entry: Entry; busy: boolean; act: 
 
 const PushState = ({ on }: { on?: boolean }) => <span className="text-base font-normal">{on ? '알림 켜짐' : '알림 꺼짐'}</span>;
 
+export const turnLooks = {
+  called: 'swatch [--grain:52rem] [--swatch:var(--color-mark)]', playing: 'swatch [--grain:52rem] on-dark text-white [--swatch:var(--color-ink)]', scoring: 'swatch [--grain:52rem] [--swatch:#ff9473]',
+};
 const turnTitles = { called: '부르는 중', playing: '게임 중', scoring: '점수 확정을 기다려요' };
 
 function CurrentTurn({ queue, now, busy, act }: RowProps & { now: number }) {
   const { turn, waiting } = queue;
-  if (!turn) return <p className="rounded-[2rem] bg-white px-6 py-8 text-lg">지금은 줄 선 사람이 없어요. 누가 줄을 서면 바로 불러요.</p>;
+  if (!turn) return <p className="rounded-xl bg-white px-6 py-8 text-lg">{queue.paused ? '게임을 멈춰 두었어요. 다시 진행하면 맨 앞사람부터 불러요.' : '지금은 줄 선 사람이 없어요. 누가 줄을 서면 바로 불러요.'}</p>;
   const { id, name, number } = turn;
   const called = turn.status === 'called';
   return (
-    <div className={`rounded-[2rem] px-6 py-5 ${{ called: 'bg-mark', playing: 'on-dark bg-ink text-white', scoring: 'bg-[#ff8062]' }[turn.status]}`}>
+    <div className={`px-6 py-5 ${turnLooks[turn.status]}`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <div className="mr-auto">
           <p className="flex items-center gap-2 font-semibold">{turnTitles[turn.status]} <NoShows count={turn.noShows} /> <PushState on={turn.push} /></p>
@@ -69,7 +72,7 @@ function CurrentTurn({ queue, now, busy, act }: RowProps & { now: number }) {
   );
 }
 
-function WaitingList({ queue: { turn, waiting }, busy, act }: RowProps) {
+function WaitingList({ queue: { turn, waiting, paused }, busy, act }: RowProps) {
   if (!waiting.length) return <p className="mt-2">기다리는 사람이 없어요.</p>;
   const started = Boolean(turn && turn.status !== 'called');
   return (
@@ -78,7 +81,7 @@ function WaitingList({ queue: { turn, waiting }, busy, act }: RowProps) {
         const { id, name, number, noShows, push } = entry;
         return (
           <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-            <span className="octagon flex size-11 items-center justify-center bg-sky font-display text-xl leading-none">{index + 1}</span>
+            <span className="w-9 text-center font-display text-4xl leading-none">{index + 1}</span>
             <span className="mr-auto flex flex-wrap items-center gap-x-3 text-lg">
               <strong>{name}</strong> <span className="tabular-nums">{number}</span> <NoShows count={noShows} /> <PushState on={push} />
             </span>
@@ -91,7 +94,7 @@ function WaitingList({ queue: { turn, waiting }, busy, act }: RowProps) {
                 <ArrowDown aria-hidden="true" className="size-5" />
               </button>
               <button
-                aria-label={`${name} ${started ? '다음 차례로' : '지금 부르기'}`} disabled={busy || (started && index === 0)}
+                aria-label={`${name} ${started ? '다음 차례로' : '지금 부르기'}`} disabled={busy || (started && index === 0) || (paused && !turn)}
                 onClick={() => void act({ type: 'call', id })} className={plainButton}
               >
                 {started ? '다음 차례로' : '지금 부르기'}
@@ -115,6 +118,9 @@ export function QueueDesk() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className={`mr-auto ${pageTitle}`}>대기열</h1>
         <p className="font-semibold" aria-live="polite">{queue.open ? '접수를 받고 있어요' : '접수가 닫혀 있어요'}</p>
+        <button onClick={() => void act({ type: 'pause', paused: !queue.paused })} disabled={busy} className={queue.paused ? `px-6 py-2.5 ${markButton}` : plainButton}>
+          {queue.paused ? '게임 다시 진행' : '게임 잠시 멈춤'}
+        </button>
         <button
           onClick={() => void act({ type: 'open', open: !queue.open })} disabled={busy}
           className={queue.open ? plainButton : `px-6 py-2.5 ${padButton}`}
@@ -123,10 +129,10 @@ export function QueueDesk() {
         </button>
       </div>
       <LinkNotice link={link} message={message} off="연결이 끊겨서 지금 순서가 아닐 수 있어요." />
-      {done && <p role="status" className="rounded-2xl bg-white px-4 py-3 font-semibold text-ok">{done}</p>}
+      {done && <p role="status" className="rounded-lg bg-white px-4 py-3 font-semibold text-ok">{done}</p>}
       <CurrentTurn queue={queue} now={queue.now} busy={busy} act={act} />
       <section aria-labelledby="waiting" className={panel}>
-        <h2 id="waiting" className="text-xl font-extrabold">기다리는 사람 {queue.waiting.length}명</h2>
+        <h2 id="waiting" className="font-display text-3xl">기다리는 사람 {queue.waiting.length}명</h2>
         <WaitingList queue={queue} busy={busy} act={act} />
       </section>
     </div>

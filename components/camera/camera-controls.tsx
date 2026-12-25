@@ -68,7 +68,7 @@ export function CameraControls() {
         <legend className="font-semibold">인식 방식</legend>
         <div className="mt-1 grid grid-cols-3 gap-2">
           {inputSizes.map(({ value, label }) => (
-            <label key={value} className="cursor-pointer rounded-2xl border-2 border-edge px-2 py-2.5 text-center has-checked:border-pad has-checked:bg-pad has-checked:font-bold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-pad">
+            <label key={value} className="cursor-pointer rounded-lg border-2 border-edge px-2 py-2.5 text-center has-checked:border-pad has-checked:bg-pad has-checked:font-bold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-pad">
               <input
                 type="radio"
                 name="input-size"

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/admin/login-form';
-import { PadScene } from '@/components/pad/scene';
+import { Drone } from '@/components/scene/cutouts';
 import { getAdmin } from '@/lib/auth';
 
 export const metadata: Metadata = { title: '관리자 로그인' };
@@ -11,8 +11,9 @@ export default async function LoginPage() {
   if (admin && !admin.preview) redirect('/admin');
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
-      <div className="hidden items-center justify-center overflow-hidden bg-pad lg:flex">
-        <PadScene className="w-[88%]" />
+      <div className="relative hidden overflow-hidden lg:block" aria-hidden="true">
+        <img src="/art/day.webp" alt="" className="absolute inset-0 size-full object-cover object-bottom" />
+        <Drone className="hover-drone absolute top-[18%] left-[34%] w-64" />
       </div>
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">

@@ -35,5 +35,5 @@ export function useQueueLink(initial: QueueView) {
     [accept],
   );
 
-  return { queue, act, link, message, done, busy };
+  return { queue, act, accept, link, message, done, busy };
 }

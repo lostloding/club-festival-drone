@@ -4,8 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useReady } from '@/components/live/use-ready';
 import { field, padButton, textButton } from '@/components/ui';
 import type { PlayerView } from '@/lib/queue/player';
+import { numberHint } from '@/lib/queue/rules';
 import { useDevice } from './use-device';
-
 
 type Answer = { ok: boolean; message?: string; problem?: string; view?: PlayerView };
 
@@ -23,9 +23,9 @@ async function send(url: string, body: object): Promise<Answer> {
   }
 }
 
-type Props = { open: boolean; waiting: number; onView: (view: PlayerView) => void };
+type Props = { open: boolean; waiting: number; rule: Pick<PlayerView, 'numberDigits' | 'gradeFirst'>; onView: (view: PlayerView) => void };
 
-export function JoinForm({ open, waiting, onView }: Props) {
+export function JoinForm({ open, waiting, rule, onView }: Props) {
   const [mode, setMode] = useState<'join' | 'recover'>('join');
   const [typedNumber, setTypedNumber] = useState('');
   const [message, setMessage] = useState('');
@@ -61,7 +61,7 @@ export function JoinForm({ open, waiting, onView }: Props) {
 
   const numberField = (
     <label className="block font-semibold">
-      학번
+      학번{joining && (rule.numberDigits > 0 || rule.gradeFirst) && <span className="ml-2 text-sm font-normal text-muted">{numberHint(rule)}</span>}
       <input
         name="number" defaultValue={typedNumber} inputMode="numeric" autoComplete="off"
         required pattern="[0-9 ]{3,12}" title="숫자만 적어 주세요" maxLength={12} className={field}
@@ -71,8 +71,8 @@ export function JoinForm({ open, waiting, onView }: Props) {
 
   if (joining && !open) {
     return (
-      <div className="rounded-[2rem] bg-white p-6 text-ink">
-        <h2 className="text-2xl font-extrabold">아직 접수 전이에요</h2>
+      <div className="sheet taped p-6 pt-8">
+        <h2 className="font-display text-4xl leading-tight">아직 접수 전이에요</h2>
         <p className="mt-2">접수가 열리면 이 화면이 저절로 바뀌어요.</p>
         <button type="button" onClick={() => change('recover')} className={`mt-4 text-pad ${textButton}`}>이미 줄을 섰어요</button>
       </div>
@@ -80,10 +80,10 @@ export function JoinForm({ open, waiting, onView }: Props) {
   }
 
   return (
-    <form key={mode} onSubmit={submit} className="space-y-4 rounded-[2rem] bg-white p-6 text-ink">
+    <form key={mode} onSubmit={submit} className="sheet taped space-y-4 p-6 pt-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-extrabold">{joining ? '줄 서기' : '내 순서 이어서 보기'}</h2>
-        {joining && <p className="rounded-full bg-sky px-3 py-0.5 font-semibold">{waiting ? `지금 ${waiting}명` : '바로 할 수 있어요'}</p>}
+        <h2 className="font-display text-4xl leading-tight">{joining ? '줄 서기' : '내 순서 이어서 보기'}</h2>
+        {joining && <p className="font-semibold text-pad">{waiting ? `지금 ${waiting}명` : '바로 할 수 있어요'}</p>}
       </div>
       {!joining && <p>{fromHome && '사파리에서 줄을 섰다면 '}줄을 설 때 받은 네 자리 복구 번호를 적어 주세요.</p>}
       {numberField}
@@ -93,10 +93,10 @@ export function JoinForm({ open, waiting, onView }: Props) {
             이름
             <input name="name" autoComplete="name" required minLength={2} maxLength={20} className={field} />
           </label>
-          <div className="rounded-2xl bg-haze p-4">
+          <div>
             <ul className="list-disc space-y-1 pl-5 text-[0.95rem]">
               <li>학번과 이름을 줄서기와 점수, 순위에 써요.</li>
-              <li><strong>순위표에 학번 전체와 가운데를 가린 이름이 공개돼요.</strong></li>
+              <li><strong>순위표와 현장 화면에 학번 전체와 가운데를 가린 이름이 공개돼요.</strong></li>
               <li>축제가 끝나면 운영진이 지워요. 동의하지 않으면 줄을 설 수 없어요.</li>
             </ul>
             <label className="mt-3 flex items-center gap-3 py-1 font-semibold">
@@ -108,11 +108,11 @@ export function JoinForm({ open, waiting, onView }: Props) {
       ) : (
         <label className="block font-semibold">
           복구 번호
-          <input name="code" inputMode="numeric" autoComplete="off" required pattern="[0-9]{4}" title="숫자 네 자리를 적어 주세요" maxLength={4} className={`${field} font-display text-3xl tracking-[0.3em]`} />
+          <input name="code" inputMode="numeric" autoComplete="off" required pattern="[0-9]{4}" title="숫자 네 자리를 적어 주세요" maxLength={4} className={`${field} font-display text-4xl tracking-[0.3em]`} />
         </label>
       )}
       {message && <p role="alert" className="font-semibold text-stop">{message}</p>}
-      <button disabled={busy || !ready} className={`w-full px-5 py-4 text-2xl ${padButton}`}>{busy ? '잠시만요' : joining ? '줄 서기' : '이어서 보기'}</button>
+      <button disabled={busy || !ready} className={`w-full px-5 py-3.5 text-xl ${padButton}`}>{busy ? '잠시만요' : joining ? '줄 서기' : '이어서 보기'}</button>
       <button type="button" onClick={() => change(joining ? 'recover' : 'join')} className={`w-full py-1 text-pad ${textButton}`}>
         {joining ? '이미 줄을 섰어요' : '처음이에요, 줄 서기'}
       </button>

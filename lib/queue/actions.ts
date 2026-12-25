@@ -1,7 +1,7 @@
 import 'server-only';
 import { seat } from '../game/game';
 import type { Draft } from '../live/store';
-import { callNow, end, move, remove, skip, start, type QueueAction } from './queue';
+import { callNow, end, move, pause, remove, skip, start, type QueueAction } from './queue';
 
 export function startTurn(draft: Draft, id: string): boolean {
   const step = start(draft.queue, id, draft.at);
@@ -18,6 +18,10 @@ export function manage(draft: Draft, action: Exclude<QueueAction, { type: 'notif
     return true;
   }
   const { queue, at } = draft;
+  if (action.type === 'pause') {
+    if (queue.paused !== action.paused) draft.take(pause(queue, action.paused));
+    return true;
+  }
   const { id } = action;
   if (action.type === 'start') return startTurn(draft, id);
   const step =

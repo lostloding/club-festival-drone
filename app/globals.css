@@ -4,19 +4,18 @@
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
   /* 정해진 문구와 숫자에만 쓴다. 이름처럼 사람이 적은 글자는 없는 글자가 있을 수 있어 본문 글꼴로 둔다. */
-  --font-display: 'Bagel Fat One', var(--font-sans);
-  --color-sky: #e9edfd;
-  --color-haze: #f3f5ff;
-  --color-line: #cbd3f3;
-  --color-edge: #8790c4;
-  --color-ink: #12173f;
-  --color-muted: #4d5580;
-  --color-pad: #2b3fe0;
-  --color-pad-deep: #1d2cae;
-  --color-mark: #ffd02e;
-  --color-mark-deep: #c08f00;
-  --color-ok: #08714f;
-  --color-stop: #c02b1d;
+  --font-display: 'Yeon Sung', var(--font-sans);
+  --color-sky: #e6f1fa;
+  --color-haze: #f0f5fa;
+  --color-line: #cfdbe8;
+  --color-edge: #7d8fb0;
+  --color-ink: #1b2450;
+  --color-muted: #4c5878;
+  --color-pad: #1f63c4;
+  --color-pad-deep: #174b98;
+  --color-mark: #ffd257;
+  --color-ok: #0b6b4a;
+  --color-stop: #bd2f22;
 }
 
 /* 착지판과 같은 팔각형 */
@@ -24,18 +23,65 @@
   clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
 }
 
-/* 누르면 들어가는 버튼. 옆면 색은 --edge로 정한다. */
-@utility press {
+/* 오일파스텔로 문질러 칠한 면. 글자는 그대로 두고 칠한 면의 가장자리만 거칠게 한다. */
+@utility swatch {
+  position: relative;
+  isolation: isolate;
   touch-action: manipulation;
-  box-shadow: 0 5px 0 var(--edge);
-  transition: transform 80ms, box-shadow 80ms;
-  &:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 var(--edge);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 0.6rem;
+    background: url('/art/grain.webp') 0 0 / var(--grain, 20rem), var(--swatch);
+    background-blend-mode: overlay;
+    filter: url('#rough');
   }
-  &:disabled {
-    box-shadow: none;
+  &:is(button, a):hover:not(:disabled)::before {
+    filter: url('#rough') brightness(1.07);
   }
+  &:is(button, a):active:not(:disabled)::before {
+    filter: url('#rough') brightness(0.92);
+  }
+}
+
+/* 흰 파스텔로 쓴 글자 */
+@utility crayon {
+  filter: url('#crayon');
+}
+
+/* 어두운 그림 위에 바로 놓인 흰 글자 */
+@utility over-art {
+  text-shadow: 0 0 3px rgb(12 20 70 / 0.9), 0 1px 10px rgb(12 20 70 / 0.8);
+}
+
+@utility sheet {
+  position: relative;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(27 36 80 / 0.3), 0 14px 28px -14px rgb(27 36 80 / 0.55);
+}
+
+/* 착지판에 쓴 것과 같은 검은 테이프 */
+@utility taped {
+  &::before {
+    content: '';
+    position: absolute;
+    top: -0.7rem;
+    left: 50%;
+    width: 6.5rem;
+    height: 1.4rem;
+    margin-left: -3.25rem;
+    background: linear-gradient(100deg, #24262c, #15161a 40%, #2a2c33 75%, #17181d);
+    clip-path: polygon(0 8%, 2% 40%, 0.5% 70%, 2% 100%, 99% 97%, 98% 62%, 100% 34%, 98.5% 0);
+    rotate: -2.5deg;
+  }
+}
+
+@utility paper-shadow {
+  filter: drop-shadow(0 1px 1px rgb(27 36 80 / 0.4)) drop-shadow(0 8px 9px rgb(27 36 80 / 0.35));
 }
 
 html {
@@ -90,110 +136,42 @@ input[type='checkbox'] {
 
 /* 대기표: 두 칸 사이에 뜯는 자리의 반원 홈 */
 .ticket {
-  --stub: 9.5rem;
+  --stub: 9rem;
   mask:
-    radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 96%, #000) 0 0 / 100% 51% no-repeat,
-    radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 96%, #000) 0 100% / 100% 51% no-repeat;
+    radial-gradient(circle 9px at calc(100% - var(--stub)) 0, #0000 96%, #000) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle 9px at calc(100% - var(--stub)) 100%, #0000 96%, #000) 0 100% / 100% 51% no-repeat;
 }
 
-/* 비스듬히 내려다본 착지판과 그 위에 뜬 드론. 길이는 모두 장면 너비(cqw)에 맞춘다. */
-.scene {
-  container-type: inline-size;
-  position: relative;
-  aspect-ratio: 100 / 87;
-  pointer-events: none;
-}
-
-.scene-stage {
+/* 시작 버튼: 파스텔로 칠한 팔각형 */
+.start-button::before {
+  content: '';
   position: absolute;
   inset: 0;
-  perspective: 150cqw;
-  perspective-origin: 50% 10%;
+  background: url('/art/grain.webp') 0 0 / 20rem, #e2513f;
+  background-blend-mode: overlay;
+  clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
 }
 
-.scene-floor {
-  position: absolute;
-  top: -5cqw;
-  left: 5cqw;
-  width: 90cqw;
-  height: 90cqw;
-  transform: rotateX(57deg);
-  transform-style: preserve-3d;
+.start-button:hover::before {
+  filter: brightness(1.06);
 }
 
-.scene-floor > * {
-  position: absolute;
-}
-
-.scene-shadow {
-  top: 50%;
-  left: 50%;
-  width: 34cqw;
-  height: 34cqw;
-  margin: -17cqw;
-  background: radial-gradient(closest-side, rgb(18 23 63 / 0.55), rgb(18 23 63 / 0.35) 45%, transparent);
-  transform: translate3d(calc(var(--x) * 45cqw), calc(var(--y) * 45cqw), 0.3cqw) scale(calc(1 - var(--z) / 90));
-  transition: transform 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-
-.scene-place {
-  top: 50%;
-  left: 50%;
-  width: 36cqw;
-  height: 36cqw;
-  margin: -18cqw;
-  transform: translate3d(calc(var(--x) * 45cqw), calc(var(--y) * 45cqw), calc(var(--z) * 1cqw));
-  transform-style: preserve-3d;
-  transition: transform 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-
-.scene-drone {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-}
-
-.scene-flying {
-  animation: hover 3.4s ease-in-out infinite alternate;
-}
-
-.scene-drone > * {
-  position: absolute;
-}
-
-.scene-prop {
-  width: 32%;
-  height: 32%;
-  margin: -16%;
-}
-
-.scene-prop > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.scene-flying .scene-prop > svg {
-  animation: spin 0.45s linear infinite;
+.start-button:active::before {
+  filter: brightness(0.9);
 }
 
 @keyframes hover {
   from {
-    transform: rotateX(-14deg) rotateZ(-5deg) translateZ(-1cqw);
+    transform: translateY(-5px) rotate(-3deg);
   }
   to {
-    transform: rotateX(-10deg) rotateZ(4deg) translateZ(2.4cqw);
+    transform: translateY(5px) rotate(3deg);
   }
 }
 
-@keyframes beacon {
+@keyframes land {
   from {
-    transform: scale(0.94);
-    opacity: 0.5;
-  }
-  to {
-    transform: scale(1.5);
-    opacity: 0;
+    transform: translate(18%, -190%) rotate(24deg) scale(1.25);
   }
 }
 
@@ -203,46 +181,22 @@ input[type='checkbox'] {
   }
 }
 
-@keyframes burst {
-  from {
-    transform: translate(0, 0) rotate(0) scale(0.4);
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  to {
-    transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(1);
-    opacity: 0;
-  }
+.hover-drone {
+  animation: hover 3.2s ease-in-out infinite alternate;
 }
 
-.beacon {
-  animation: beacon 2s ease-out infinite;
+.land {
+  animation: land 900ms cubic-bezier(0.25, 0.8, 0.3, 1) both;
 }
 
 .pop {
   animation: pop 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-.burst {
-  animation: burst 1.5s cubic-bezier(0.15, 0.7, 0.35, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .scene-flying,
-  .scene-flying .scene-prop > svg,
+  .hover-drone,
+  .land,
   .pop {
     animation: none;
-  }
-
-  .scene-shadow,
-  .scene-place {
-    transition: none;
-  }
-
-  .beacon,
-  .burst {
-    display: none;
   }
 }

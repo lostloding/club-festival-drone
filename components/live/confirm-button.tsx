@@ -12,7 +12,7 @@ export function ConfirmButton({ label, ariaLabel, question, yes, no = '그대로
     );
   }
   return (
-    <div role="group" aria-label={question} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-white px-4 py-3 text-left text-ink">
+    <div role="group" aria-label={question} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-white px-4 py-3 text-left text-ink">
       <p className="mr-auto">{question}</p>
       <div className="flex gap-2">
         <button
@@ -21,11 +21,11 @@ export function ConfirmButton({ label, ariaLabel, question, yes, no = '그대로
             setAsking(false);
             onConfirm();
           }}
-          className="rounded-full bg-stop px-4 py-2 font-bold text-white hover:bg-ink"
+          className="rounded-lg bg-stop px-4 py-2 font-bold text-white hover:bg-ink"
         >
           {yes}
         </button>
-        <button type="button" autoFocus onClick={() => setAsking(false)} className="rounded-full px-4 py-2 font-semibold ring-1 ring-edge ring-inset hover:bg-haze">{no}</button>
+        <button type="button" autoFocus onClick={() => setAsking(false)} className="rounded-lg border border-edge px-4 py-2 font-semibold hover:bg-haze">{no}</button>
       </div>
     </div>
   );
